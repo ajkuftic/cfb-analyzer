@@ -28,7 +28,8 @@ figcaption { color: var(--muted); font-size: .875rem; margin-top: .5rem; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
 th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--rule); }
 th { color: var(--muted); font-weight: 600; }
-.note { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+.note { border-left: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
         padding: .75rem 1rem; margin: 1rem 0; font-size: .9375rem; }
 .wrap { overflow-x: auto; }
 """

@@ -6,11 +6,13 @@ NOW = datetime(2026, 8, 6, 12, 0, tzinfo=UTC)
 
 
 def test_completed_season_is_immutable():
-    assert tier_for("/games", {"year": 2019, "team": "Michigan"}, current_season=2025) is Tier.IMMUTABLE
+    params = {"year": 2019, "team": "Michigan"}
+    assert tier_for("/games", params, current_season=2025) is Tier.IMMUTABLE
 
 
 def test_current_season_is_weekly():
-    assert tier_for("/games", {"year": 2025, "team": "Michigan"}, current_season=2025) is Tier.WEEKLY
+    params = {"year": 2025, "team": "Michigan"}
+    assert tier_for("/games", params, current_season=2025) is Tier.WEEKLY
 
 
 def test_reference_endpoints_are_reference_tier_regardless_of_year():

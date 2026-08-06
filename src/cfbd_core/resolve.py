@@ -29,7 +29,12 @@ class TeamResolver:
         # Aliases first, school names second, so a real school always wins a
         # collision with another team's mascot or alternate name.
         for team in teams:
-            for alias in (team.get("mascot"), team.get("abbreviation"), *(team.get("alternateNames") or [])):
+            aliases = (
+                team.get("mascot"),
+                team.get("abbreviation"),
+                *(team.get("alternateNames") or []),
+            )
+            for alias in aliases:
                 if alias:
                     self._by_alias.setdefault(alias.strip().lower(), team)
         for team in teams:
