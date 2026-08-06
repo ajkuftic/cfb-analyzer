@@ -72,7 +72,9 @@ def _record(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def _geography(roster: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     geocoded = [
-        p for p in roster if p.get("homeLatitude") is not None and p.get("homeLongitude") is not None
+        p
+        for p in roster
+        if p.get("homeLatitude") is not None and p.get("homeLongitude") is not None
     ]
     states = Counter(p["homeState"] for p in roster if p.get("homeState"))
     return {
