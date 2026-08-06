@@ -83,6 +83,10 @@ two endpoints, `/info/usage` reported `totals.requests: 14` while `/info`
 reported `usedCalls: 0` and `remainingCalls: 1000`. They appear in usage
 statistics but do not decrement the quota.
 
+Confirmed with a positive control on the same key: a single `GET /teams` moved
+`remainingCalls` from 1000 to 999, while repeated introspection calls moved it
+not at all. Billing is therefore selective by endpoint, not absent.
+
 The consequence: **`/info/usage.totals.requests` is not a measure of billed
 consumption and must never be used as one.** `/info.usedCalls` and
 `/info.remainingCalls` are the only authoritative figures. Treating the usage
@@ -315,7 +319,7 @@ resolved above.
 | Risk | Mitigation |
 |---|---|
 | Recipe layer over-designed before real use | Build `team-season` end-to-end and use it before writing the other three |
-| Introspection becomes billed | Quota polling is behind one module; add local counting there if `usedCalls` stops tracking observed behavior |
+| CFBD starts billing introspection | Confirmed unbilled today via positive control, but not documented as a guarantee. Quota polling is behind one module; add local counting there if `usedCalls` stops tracking observed behavior |
 | Feature map drifts as CFBD changes gating | Gating failures surface as API errors, not silence; a test asserts every mapped endpoint exists in the generated catalog |
 | CFBD ships a breaking spec version | Catalog is generated from a versioned URL; a bump is a reviewable diff |
 | Basketball usage silently drains budget | Documented in the skill; `/info.sharedPool` is surfaced by `cfbd usage` |
