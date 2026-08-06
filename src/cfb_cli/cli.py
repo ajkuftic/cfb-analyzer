@@ -14,12 +14,14 @@ import argparse
 import json
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from cfb_reports.recipes.base import run
 from cfb_reports.recipes.team_season import TeamSeason
 from cfbd_core.client import Client
 from cfbd_core.errors import CFBDError
+from cfbd_core.resolve import TeamResolver, current_season
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,7 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
     report = sub.add_parser("report", help="Run a report recipe")
     report.add_argument("recipe", help="Recipe name, e.g. team-season")
     report.add_argument("--team", required=True)
-    report.add_argument("--year", type=int, required=True)
+    report.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="Season year. Defaults to the most recent season with data.",
+    )
     report.add_argument(
         "--dry-run", action="store_true", help="Show the call cost without spending any"
     )
@@ -81,12 +88,24 @@ def _cmd_get(client: Client, endpoint: str, pairs: list[str]) -> int:
     return 0
 
 
-def _cmd_report(client: Client, name: str, team: str, year: int, dry_run: bool) -> int:
+def _cmd_report(client: Client, name: str, team: str, year: int | None, dry_run: bool) -> int:
     recipes = {TeamSeason.name: TeamSeason}
     if name not in recipes:
         raise CFBDError(f"Unknown recipe {name!r}. Available: {', '.join(sorted(recipes))}")
 
-    result = run(recipes[name](), client, {"team": team, "year": year}, dry_run=dry_run)
+    # Resolve before spending any recipe calls: CFBD matches team names
+    # literally and returns an empty array for an unknown one rather than an
+    # error, so an unresolved name must fail here instead of surfacing as a
+    # silently empty report. Same rationale for the year default: the
+    # calendar year is not necessarily a season with data yet.
+    canonical_team = TeamResolver.from_client(client).canonical(team)
+    resolved_year = year if year is not None else current_season(client, now=datetime.now(UTC))
+
+    print(f"{name} · {canonical_team} · {resolved_year}")
+
+    result = run(
+        recipes[name](), client, {"team": canonical_team, "year": resolved_year}, dry_run=dry_run
+    )
     if dry_run:
         print(result.describe())
         return 0

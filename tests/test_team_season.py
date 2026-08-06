@@ -116,8 +116,32 @@ def test_hometown_geography_counts_only_geocoded_players():
         {"homeState": "OH", "homeLatitude": None, "homeLongitude": None},
     ]
     geo = TeamSeason().build(payloads, omitted=set()).sections["roster"]["geography"]
+    # geocoded counts players with map coordinates; state_known counts players
+    # with a home state. These are different populations on purpose — a
+    # consumer must not divide top_states by geocoded and get an inflated
+    # fraction.
     assert geo["geocoded"] == 1
+    assert geo["state_known"] == 2
     assert geo["top_states"][0] == ("MI", 1)
+
+
+def test_bundle_notes_flag_geography_denominator_mismatch():
+    payloads = responses()
+    payloads["roster"] = [
+        {"homeState": "MI", "homeLatitude": 42.3, "homeLongitude": -83.0},
+        {"homeState": "OH", "homeLatitude": None, "homeLongitude": None},
+    ]
+    bundle = TeamSeason().build(payloads, omitted=set())
+    assert any("map coordinates" in note for note in bundle.notes)
+
+
+def test_bundle_omits_geography_note_when_denominators_match():
+    payloads = responses()
+    payloads["roster"] = [
+        {"homeState": "MI", "homeLatitude": 42.3, "homeLongitude": -83.0},
+    ]
+    bundle = TeamSeason().build(payloads, omitted=set())
+    assert not any("map coordinates" in note for note in bundle.notes)
 
 
 def test_build_populates_charts():

@@ -4,12 +4,37 @@ from pathlib import Path
 
 import httpx
 
+import cfb_cli.cli as cli_module
 from cfb_cli.cli import main
 from cfbd_core.cache import Cache
 from cfbd_core.client import Client
 
 INFO = json.loads((Path(__file__).parent / "fixtures" / "info.json").read_text())
 NOW = datetime(2026, 8, 6, 12, 0, tzinfo=UTC)
+
+# Shared /teams fixture for resolver-touching tests. Mirrors tests/test_resolve.py.
+TEAMS = [
+    {
+        "id": 130,
+        "school": "Michigan",
+        "mascot": "Wolverines",
+        "abbreviation": "MICH",
+        "alternateNames": ["U-M", "Michigan Wolverines"],
+        "conference": "Big Ten",
+    },
+    {
+        "id": 194,
+        "school": "Ohio State",
+        "mascot": "Buckeyes",
+        "abbreviation": "OSU",
+        "alternateNames": ["Ohio St"],
+        "conference": "Big Ten",
+    },
+]
+
+# 2026 season kicks off 2026-08-29, which is after NOW (2026-08-06) — the
+# season exists on the calendar but has not started yet.
+CALENDAR_2026 = [{"season": 2026, "week": 1, "startDate": "2026-08-29T00:00:00Z"}]
 
 USAGE = {
     "window": {"start": "2026-07-30T14:01:30.683Z", "end": "2026-08-06T14:01:30.683Z"},
@@ -100,6 +125,8 @@ def test_report_dry_run_prints_cost_and_fetches_nothing(tmp_path, capsys):
 
     def handler(request):
         seen.append(request.url.path)
+        if request.url.path == "/teams":
+            return httpx.Response(200, json=TEAMS)
         return httpx.Response(200, json=INFO)
 
     def factory():
@@ -115,7 +142,11 @@ def test_report_dry_run_prints_cost_and_fetches_nothing(tmp_path, capsys):
         client_factory=factory,
     )
     assert code == 0
-    assert "8 calls" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "team-season · Michigan · 2024" in out
+    assert "8 calls" in out
+    # Resolving the team name costs a /teams lookup; the recipe's own calls
+    # (declared, not fetched, in a dry run) must still not be spent.
     assert "/games" not in seen
 
 
@@ -126,3 +157,70 @@ def test_report_rejects_an_unknown_recipe(tmp_path, capsys):
     )
     assert code == 1
     assert "not-a-recipe" in capsys.readouterr().err
+
+
+# -- Finding 1: the resolver is wired into `report`, not just implemented ----
+
+
+def test_report_resolves_a_team_alias_before_fetching(tmp_path, capsys):
+    """`--team MICH` must reach the recipe as canonical 'Michigan', not the
+    alias — otherwise every declared call carries the wrong `team` param."""
+    captured: dict[str, list[dict[str, str]]] = {}
+
+    def handler(request):
+        captured.setdefault(request.url.path, []).append(dict(request.url.params))
+        if request.url.path == "/teams":
+            return httpx.Response(200, json=TEAMS)
+        if request.url.path == "/info":
+            return httpx.Response(200, json=INFO)
+        return httpx.Response(200, json=[])
+
+    def factory():
+        return Client(
+            api_key="k",
+            cache=Cache(tmp_path / "c.sqlite"),
+            transport=httpx.MockTransport(handler),
+            clock=lambda: NOW,
+        )
+
+    code = main(
+        ["report", "team-season", "--team", "MICH", "--year", "2024"],
+        client_factory=factory,
+    )
+    assert code == 0
+    assert "team-season · Michigan · 2024" in capsys.readouterr().out
+    assert captured["/games"][0]["team"] == "Michigan"
+
+
+def test_report_unresolvable_team_exits_1_naming_the_bad_input(tmp_path, capsys):
+    factory = client_factory(tmp_path, **{"/teams": TEAMS})
+    code = main(
+        ["report", "team-season", "--team", "Michgan", "--year", "2024", "--dry-run"],
+        client_factory=factory,
+    )
+    assert code == 1
+    assert "Michgan" in capsys.readouterr().err
+
+
+def test_report_year_omitted_resolves_via_calendar_not_the_calendar_year(
+    tmp_path, capsys, monkeypatch
+):
+    """In August the current calendar year has not kicked off yet. Omitting
+    --year must fall back to last season via /calendar, not default to
+    datetime.now().year and silently return empty results everywhere."""
+    fixed_now = datetime(2026, 8, 6, 12, 0, tzinfo=UTC)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now
+
+    monkeypatch.setattr(cli_module, "datetime", FixedDateTime)
+
+    factory = client_factory(tmp_path, **{"/teams": TEAMS, "/calendar": CALENDAR_2026})
+    code = main(
+        ["report", "team-season", "--team", "Michigan", "--dry-run"],
+        client_factory=factory,
+    )
+    assert code == 0
+    assert "team-season · Michigan · 2025" in capsys.readouterr().out

@@ -25,9 +25,19 @@ reports will say so.
 .venv/bin/cfbd report team-season --team Michigan --year 2024 --dry-run
 ```
 
-Prints `N calls, N cached, N new · N remaining` without spending anything.
-Show this to the user before running a report that needs more than a few new
+Before the cost preview, the CLI prints the team and year it actually
+resolved to, e.g. `team-season · Michigan · 2024` — check this matches what
+the user asked for. Then it prints `N calls, N cached, N new · N remaining`
+without spending anything toward the report itself (resolving the team name
+does spend one `/teams` call the first time; see below). Show the cost
+preview to the user before running a report that needs more than a few new
 calls. A cached report costs nothing — re-runs are free.
+
+`--year` is optional. Omit it and the CLI defaults to the most recent season
+that has actually started, using the CFBD calendar — not the calendar year.
+In August, the upcoming season exists on the calendar but has no games yet,
+so defaulting to `datetime.now().year` would silently return empty results;
+the resolved-year line above is how you confirm which season you got.
 
 ## Run a report
 
@@ -83,5 +93,9 @@ cost before spending it.
 - `recruitIds` covers about 65% of a roster; treat joins to recruiting data as
   optional.
 - CFBD misspells `totalOpportunies` in advanced stats. That is upstream.
-- An unrecognized team name returns an empty array, not an error. The CLI
-  resolves names first so this surfaces as a real error.
+- CFBD itself matches team names literally and returns an empty array for an
+  unrecognized one, not an error. `cfbd report` resolves `--team` against the
+  real `/teams` list before fetching anything else, so a typo like `Michgan`
+  fails loudly with suggestions instead of silently producing an empty
+  report. This does not apply to `cfbd get` — that command passes parameters
+  straight through, so validate names yourself when using it directly.

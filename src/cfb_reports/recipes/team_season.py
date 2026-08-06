@@ -71,14 +71,24 @@ def _record(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _geography(roster: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize hometown geography, always reporting both denominators.
+
+    `geocoded` is how many players have map coordinates; `state_known` is how
+    many have a home state. These are different populations — a player can
+    carry `homeState` with a null lat/lon — so `top_states` sums to
+    `state_known`, not `geocoded`. Collapsing them into one number is how a
+    fraction like top_states[x] / geocoded quietly overstates itself.
+    """
     geocoded = [
         p
         for p in roster
         if p.get("homeLatitude") is not None and p.get("homeLongitude") is not None
     ]
-    states = Counter(p["homeState"] for p in roster if p.get("homeState"))
+    state_known = [p for p in roster if p.get("homeState")]
+    states = Counter(p["homeState"] for p in state_known)
     return {
         "geocoded": len(geocoded),
+        "state_known": len(state_known),
         "top_states": states.most_common(10),
         "points": [
             {
@@ -121,6 +131,14 @@ class TeamSeason:
                 "so team quality is reported from raw PPA instead of adjusted EPA."
             )
 
+        geography = _geography(roster)
+        if geography["state_known"] != geography["geocoded"]:
+            notes.append(
+                f"{geography['state_known']} players have a listed home state but only "
+                f"{geography['geocoded']} have map coordinates; state totals and the "
+                "hometown map cover different populations."
+            )
+
         sections: dict[str, Any] = {
             "games": responses.get("games") or [],
             "record": _record(responses.get("records") or []),
@@ -136,11 +154,10 @@ class TeamSeason:
                 "count": len(roster),
                 "offensive_line": offensive_line,
                 "positions": Counter(p.get("position") for p in roster if p.get("position")),
-                "geography": _geography(roster),
+                "geography": geography,
                 "players": roster,
             },
         }
-        geography = sections["roster"]["geography"]
         charts = {
             "home_states": bar_chart(
                 [(state, count) for state, count in geography["top_states"]],
