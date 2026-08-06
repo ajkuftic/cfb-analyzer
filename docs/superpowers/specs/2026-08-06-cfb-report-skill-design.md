@@ -87,6 +87,18 @@ Confirmed with a positive control on the same key: a single `GET /teams` moved
 `remainingCalls` from 1000 to 999, while repeated introspection calls moved it
 not at all. Billing is therefore selective by endpoint, not absent.
 
+**A `304 Not Modified` is billed at full price.** Measured on 2026-08-06 via
+`scripts/probe-304.sh` against `/conferences`: an unconditional GET moved
+`usedCalls` 1 → 2, and a follow-up `If-None-Match` request returning HTTP 304
+moved it 2 → 3.
+
+The consequence is stronger than "ETags do not help." A conditional request
+costs exactly what an unconditional one costs, so it is strictly dominated —
+same price, less information returned. **The client must never send
+`If-None-Match`.** If a call is worth spending, it is worth spending on a
+response that carries data. Cache freshness is therefore governed entirely by
+the TTL tiers below, and ETags are not stored.
+
 The consequence: **`/info/usage.totals.requests` is not a measure of billed
 consumption and must never be used as one.** `/info.usedCalls` and
 `/info.remainingCalls` are the only authoritative figures. Treating the usage
@@ -216,9 +228,12 @@ budget.
 
 ## Cache
 
-Keyed on `(endpoint, normalized params)`, storing response body, ETag, and
-fetch timestamp. SQLite — one file, no server, and it doubles as a raw-data
-archive that can be re-analyzed for zero API calls.
+Keyed on `(endpoint, normalized params)`, storing response body and fetch
+timestamp. SQLite — one file, no server, and it doubles as a raw-data archive
+that can be re-analyzed for zero API calls.
+
+ETags are deliberately not stored, because conditional revalidation is billed
+at full price (see above). Freshness is TTL-driven only.
 
 A single global TTL is wrong for this API: it would either re-fetch immutable
 2019 games or serve a stale live score. Tiers by volatility:
@@ -301,18 +316,28 @@ byproduct of normal use** rather than hand-written files.
 - End-to-end: exactly one test against the live API, appropriate restraint on a
   1,000-call budget
 
-## Build-time investigations
+## Investigations
 
-A task with a recorded result, not an assumption baked into code.
+All design-time investigations are resolved and recorded above:
 
-1. **Determine whether a conditional request returning `304 Not Modified`
-   consumes quota.** Responses carry ETags. If 304s are free, conditional
-   revalidation makes the weekly tier substantially cheaper; if they bill the
-   same, ETags are useless here. One experiment settles it, measured against
-   `/info.usedCalls` before and after.
+| Question | Resolution | Method |
+|---|---|---|
+| `/info` and `/info/usage` response shapes | Recorded verbatim | Live call, free-tier key |
+| Is introspection billed? | No | Positive control: `GET /teams` decremented, `/info` did not |
+| Is a 304 billed? | Yes, at full price | `scripts/probe-304.sh` against `/conferences` |
 
-The `/info` and `/info/usage` response shapes were previously open and are now
-resolved above.
+`scripts/probe-304.sh` is retained so the 304 finding can be re-tested cheaply
+if CFBD's billing behavior changes.
+
+## Credential handling
+
+The client resolves `CFBD_API_KEY` in order: a `op://` secret reference
+resolved via the 1Password CLI if one is configured, then a gitignored `.env`
+at the repository root, then a plain environment variable. Switching between
+them is configuration, not code.
+
+`.env` is gitignored and `.env.example` documents the shape. The key is never
+logged, echoed, or included in error messages.
 
 ## Risks
 
