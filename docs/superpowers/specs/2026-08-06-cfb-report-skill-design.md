@@ -17,8 +17,36 @@ Four report types are in scope, matching the intended use cases:
 - **recruiting-class** — class rankings, portal, returning production, talent
 
 `team-season` is built end-to-end first. It touches the widest slice of the core
-(games, records, advanced stats, PPA, ratings), so it surfaces the most defects
-before the other three copy its patterns.
+(games, records, advanced stats, PPA, ratings, roster), so it surfaces the most
+defects before the other three copy its patterns.
+
+### `team-season` data set
+
+Games and records, season and advanced season stats, PPA, ratings (SP+, SRS,
+Elo), and **the full roster from `/roster?team&year`**.
+
+Roster is included deliberately. It costs one call, falls in the immutable
+tier for completed seasons, and lands in the bundle — which means roster-driven
+analysis costs zero additional API calls once cached. Verified field fill rates
+on Michigan 2024 (139 players):
+
+| Field | Populated |
+|---|---|
+| `height`, `weight`, `position` | 99% |
+| `homeCity`, `homeState` | 97–99% |
+| `homeLatitude`, `homeLongitude`, `homeCountyFIPS` | 96% |
+| `recruitIds` | 65% |
+
+Hometown geocoding at 96% makes geographic analysis viable — recruiting
+footprint, distance-from-campus distributions, in-state versus national
+composition. `recruitIds` joins roster players to recruiting records, enabling
+recruit-rating-versus-outcome analysis, but at 65% coverage it is an optional
+join that must degrade rather than fail.
+
+**Sparse rows are real and must be tolerated.** A small number of players
+(1–5 of 139 in the sample) carry only `id` and `recruitIds`, with every other
+field null. Rendering and aggregation must handle nulls explicitly; computing a
+mean weight without filtering will produce wrong answers silently.
 
 ## Constraints
 
