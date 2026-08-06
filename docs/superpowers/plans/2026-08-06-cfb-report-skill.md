@@ -601,7 +601,7 @@ class Cache:
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `.venv/bin/pytest tests/test_cache.py -v`
-Expected: PASS — 19 passed
+Expected: PASS — 20 passed
 
 - [ ] **Step 5: Commit**
 
