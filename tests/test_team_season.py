@@ -118,3 +118,17 @@ def test_hometown_geography_counts_only_geocoded_players():
     geo = TeamSeason().build(payloads, omitted=set()).sections["roster"]["geography"]
     assert geo["geocoded"] == 1
     assert geo["top_states"][0] == ("MI", 1)
+
+
+def test_build_populates_charts():
+    bundle = TeamSeason().build(responses(), omitted=set())
+    assert "home_states" in bundle.charts
+    assert bundle.charts["home_states"].startswith("<svg")
+    assert "hometowns" in bundle.charts
+
+
+def test_charts_render_even_with_an_empty_roster():
+    payloads = responses()
+    payloads["roster"] = []
+    bundle = TeamSeason().build(payloads, omitted=set())
+    assert bundle.charts["home_states"].startswith("<svg")

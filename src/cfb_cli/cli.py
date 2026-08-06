@@ -16,6 +16,8 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from cfb_reports.recipes.base import run
+from cfb_reports.recipes.team_season import TeamSeason
 from cfbd_core.client import Client
 from cfbd_core.errors import CFBDError
 
@@ -32,6 +34,14 @@ def build_parser() -> argparse.ArgumentParser:
     get = sub.add_parser("get", help="Fetch an endpoint")
     get.add_argument("endpoint", help="Endpoint path, e.g. /games")
     get.add_argument("params", nargs="*", help="key=value pairs")
+
+    report = sub.add_parser("report", help="Run a report recipe")
+    report.add_argument("recipe", help="Recipe name, e.g. team-season")
+    report.add_argument("--team", required=True)
+    report.add_argument("--year", type=int, required=True)
+    report.add_argument(
+        "--dry-run", action="store_true", help="Show the call cost without spending any"
+    )
 
     return parser
 
@@ -71,6 +81,20 @@ def _cmd_get(client: Client, endpoint: str, pairs: list[str]) -> int:
     return 0
 
 
+def _cmd_report(client: Client, name: str, team: str, year: int, dry_run: bool) -> int:
+    recipes = {TeamSeason.name: TeamSeason}
+    if name not in recipes:
+        raise CFBDError(f"Unknown recipe {name!r}. Available: {', '.join(sorted(recipes))}")
+
+    result = run(recipes[name](), client, {"team": team, "year": year}, dry_run=dry_run)
+    if dry_run:
+        print(result.describe())
+        return 0
+    print(json.dumps({"sections": result.sections, "charts": result.charts,
+                      "notes": result.notes}, indent=2, default=str))
+    return 0
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -86,6 +110,8 @@ def main(
                 return _cmd_usage(client, args.days)
             case "get":
                 return _cmd_get(client, args.endpoint, args.params)
+            case "report":
+                return _cmd_report(client, args.recipe, args.team, args.year, args.dry_run)
     except CFBDError as exc:
         print(str(exc), file=sys.stderr)
         return 1
