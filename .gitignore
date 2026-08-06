@@ -1,0 +1,30 @@
+# Credentials — never commit
+.env
+.env.*
+!.env.example
+
+# Cache and raw data archive
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated artifacts
+reports/
+*.html.out
+
+# macOS
+.DS_Store
