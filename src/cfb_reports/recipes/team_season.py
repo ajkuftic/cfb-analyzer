@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence, Set
 from typing import Any
 
 from cfb_reports.recipes.base import Bundle, Call
+from cfb_reports.render.charts import bar_chart, scatter_map
 
 OL_POSITIONS = frozenset({"OL", "OT", "OG", "C", "G", "T"})
 
@@ -137,4 +138,12 @@ class TeamSeason:
                 "players": roster,
             },
         }
-        return Bundle(recipe=self.name, params={}, sections=sections, charts={}, notes=notes)
+        geography = sections["roster"]["geography"]
+        charts = {
+            "home_states": bar_chart(
+                [(state, count) for state, count in geography["top_states"]],
+                title="Roster home states",
+            ),
+            "hometowns": scatter_map(geography["points"], title="Player hometowns"),
+        }
+        return Bundle(recipe=self.name, params={}, sections=sections, charts=charts, notes=notes)

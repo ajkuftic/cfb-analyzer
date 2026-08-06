@@ -93,3 +93,36 @@ def test_unknown_endpoint_exits_nonzero_with_message(tmp_path, capsys):
 def test_malformed_parameter_exits_nonzero(tmp_path, capsys):
     assert main(["get", "/teams", "bogus"], client_factory=client_factory(tmp_path)) == 1
     assert "key=value" in capsys.readouterr().err
+
+
+def test_report_dry_run_prints_cost_and_fetches_nothing(tmp_path, capsys):
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(200, json=INFO)
+
+    def factory():
+        return Client(
+            api_key="k",
+            cache=Cache(tmp_path / "c.sqlite"),
+            transport=httpx.MockTransport(handler),
+            clock=lambda: NOW,
+        )
+
+    code = main(
+        ["report", "team-season", "--team", "Michigan", "--year", "2024", "--dry-run"],
+        client_factory=factory,
+    )
+    assert code == 0
+    assert "8 calls" in capsys.readouterr().out
+    assert "/games" not in seen
+
+
+def test_report_rejects_an_unknown_recipe(tmp_path, capsys):
+    code = main(
+        ["report", "not-a-recipe", "--team", "Michigan", "--year", "2024"],
+        client_factory=client_factory(tmp_path),
+    )
+    assert code == 1
+    assert "not-a-recipe" in capsys.readouterr().err
