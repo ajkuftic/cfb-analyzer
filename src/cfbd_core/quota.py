@@ -39,14 +39,14 @@ class Quota:
 
     @classmethod
     def from_info(cls, payload: dict[str, Any]) -> Quota:
-        raw_features = payload.get("features") or {}
+        raw_features = payload["features"]
         return cls(
             tier_name=payload["tierName"],
             monthly_limit=payload["monthlyLimit"],
             used=payload["usedCalls"],
             remaining=payload["remainingCalls"],
             reset_at=datetime.fromisoformat(payload["resetAt"].replace("Z", "+00:00")),
-            shared_pool=bool(payload.get("sharedPool", False)),
+            shared_pool=bool(payload["sharedPool"]),
             features=frozenset(name for name, on in raw_features.items() if on),
         )
 

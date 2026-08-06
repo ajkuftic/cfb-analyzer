@@ -75,3 +75,17 @@ def test_describe_mentions_remaining_and_reset():
 def test_describe_never_contains_a_key():
     # Guards against a future refactor folding credentials into the dataclass.
     assert "Bearer" not in Quota.from_info(FIXTURE).describe()
+
+
+def test_missing_features_key_raises_rather_than_defaulting():
+    payload = _info()
+    del payload["features"]
+    with pytest.raises(KeyError):
+        Quota.from_info(payload)
+
+
+def test_missing_shared_pool_key_raises_rather_than_defaulting():
+    payload = _info()
+    del payload["sharedPool"]
+    with pytest.raises(KeyError):
+        Quota.from_info(payload)
