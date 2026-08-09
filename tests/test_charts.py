@@ -67,12 +67,12 @@ def test_palette_has_distinct_colors():
     assert len(set(PALETTE)) == len(PALETTE)
 
 
-# -- negative values are real: a betting cover margin goes both ways ---------
+# -- negative values are real: any margin or differential goes both ways ----
 
 
 def test_bar_chart_never_emits_a_negative_rect_height():
     # A negative height is invalid SVG and renders as nothing.
-    svg = bar_chart([("W1", -20.0), ("W2", 3.5), ("Bowl", -6.0)], title="Cover margin")
+    svg = bar_chart([("W1", -20.0), ("W2", 3.5), ("W3", -6.0)], title="Point differential")
     ET.fromstring(svg)
     heights = [float(h) for h in re.findall(r'height="(-?[\d.]+)"', svg)]
     assert heights, "expected bars"

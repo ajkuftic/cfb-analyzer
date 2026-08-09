@@ -254,11 +254,11 @@ def _report_factory(tmp_path, **extra):
     return factory
 
 
-def test_report_lists_all_four_recipes_when_the_name_is_unknown(tmp_path, capsys):
+def test_report_lists_every_recipe_when_the_name_is_unknown(tmp_path, capsys):
     assert main(["report", "nope", "--team", "Michigan", "--year", "2024"],
                 client_factory=_report_factory(tmp_path)) == 1
     err = capsys.readouterr().err
-    for name in ("team-season", "matchup", "betting-edge", "recruiting-class"):
+    for name in ("team-season", "matchup", "recruiting-class"):
         assert name in err
 
 
