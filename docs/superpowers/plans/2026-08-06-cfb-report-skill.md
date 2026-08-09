@@ -20,6 +20,8 @@
 - The API key is never logged, echoed, printed, or included in an exception message.
 - **CFBD's field name `totalOpportunies` is misspelled upstream** (missing a `t`). Match their spelling exactly; do not "fix" it.
 - Base URL: `https://api.collegefootballdata.com`. Spec URL: `https://api.collegefootballdata.com/api/5.22.0/cfbd-openapi.json`.
+- **`cfbd_core` must never import `cfb_reports`, at module scope or inside a function.** The CLI lives in a third package, `cfb_cli`, which is the only layer permitted to import both.
+- Tests assert through public APIs. Do not reach into private attributes (`_cache`, `_quota`, `_transport`); if a test needs visibility, the class gets a narrow public accessor.
 - Errors crash loudly. No silent fallbacks, no default values substituted for failed fetches.
 - Python 3.12+ (uses `StrEnum` and `type` statements).
 
@@ -37,7 +39,7 @@
 | `src/cfbd_core/catalog.py` | Catalog loader and parameter validation |
 | `src/cfbd_core/client.py` | HTTP + orchestration of cache, quota, gating |
 | `src/cfbd_core/resolve.py` | Team-name canonicalization, season defaulting |
-| `src/cfbd_core/cli.py` | `cfbd` command |
+| `src/cfb_cli/cli.py` | `cfbd` command — the only layer allowed to import both packages |
 | `src/cfb_reports/recipes/base.py` | `Call`, `Bundle`, `Recipe`, cost estimation |
 | `src/cfb_reports/recipes/team_season.py` | The first recipe |
 | `src/cfb_reports/render/charts.py` | SVG chart components |
@@ -70,7 +72,7 @@ dependencies = ["httpx>=0.27"]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
-cfbd = "cfbd_core.cli:main"
+cfbd = "cfb_cli.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -94,10 +96,10 @@ select = ["E", "F", "I", "UP", "B"]
 - [ ] **Step 2: Create the package skeleton**
 
 ```bash
-mkdir -p src/cfbd_core src/cfb_reports/recipes src/cfb_reports/render tests
+mkdir -p src/cfbd_core src/cfb_reports/recipes src/cfb_reports/render src/cfb_cli tests
 touch src/cfbd_core/__init__.py src/cfb_reports/__init__.py \
       src/cfb_reports/recipes/__init__.py src/cfb_reports/render/__init__.py \
-      tests/__init__.py
+      src/cfb_cli/__init__.py tests/__init__.py
 python3 -m venv .venv && .venv/bin/pip install -q -e ".[dev]"
 ```
 
@@ -599,7 +601,7 @@ class Cache:
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `.venv/bin/pytest tests/test_cache.py -v`
-Expected: PASS — 19 passed
+Expected: PASS — 20 passed
 
 - [ ] **Step 5: Commit**
 
@@ -1168,7 +1170,7 @@ git commit -m "feat: generated endpoint catalog with parameter validation"
 
 **Interfaces:**
 - Consumes: everything from Tasks 1–5
-- Produces: `Client(*, api_key=None, cache=None, transport=None, clock=None, base_url=BASE_URL)`; `.info() -> Quota`; `.usage(days=7) -> dict`; `.get(endpoint, params=None) -> Any`; `.estimate(calls) -> CostEstimate`; `CostEstimate` frozen dataclass with `.total`, `.cached`, `.to_fetch`, `.describe()`; `BASE_URL: str`
+- Produces: `Client(*, api_key=None, cache=None, transport=None, clock=None, base_url=BASE_URL, current_season=None)`; `.info() -> Quota`; `.usage(days=7) -> dict`; `.get(endpoint, params=None) -> Any`; `.is_cached(endpoint, params=None) -> bool`; `.estimate(calls) -> CostEstimate`; `CostEstimate` frozen dataclass with `.total`, `.cached`, `.to_fetch`, `.remaining`, `.describe()`; `BASE_URL: str`; `FREE_ENDPOINTS: frozenset[str]`
 
 - [ ] **Step 1: Write the failing test — `tests/test_client.py`**
 
@@ -1263,11 +1265,19 @@ def test_second_get_is_served_from_cache(tmp_path):
     assert handler.seen.count("/games") == 1
 
 
-def test_current_season_query_is_not_permanently_cached(tmp_path):
+def test_is_cached_reports_false_before_and_true_after_a_fetch(tmp_path):
     handler = route(**{"/info": (200, INFO), "/rankings": (200, [{"poll": "AP"}])})
     client = make_client(handler, tmp_path, current_season=2025)
+    assert client.is_cached("/rankings", {"year": 2025}) is False
     client.get("/rankings", {"year": 2025})
-    assert client._cache.get("/rankings", {"year": 2025}, now=NOW) is not None
+    assert client.is_cached("/rankings", {"year": 2025}) is True
+
+
+def test_live_tier_response_is_never_cached(tmp_path):
+    handler = route(**{"/info": (200, INFO), "/lines": (200, [{"id": 1}])})
+    client = make_client(handler, tmp_path, current_season=2025)
+    client.get("/lines", {"year": 2025})
+    assert client.is_cached("/lines", {"year": 2025}) is False
 
 
 def test_info_is_never_cached(tmp_path):
@@ -1313,14 +1323,27 @@ def test_quota_at_critical_refuses_to_spend(tmp_path):
 
 
 def test_cached_read_succeeds_even_at_critical_quota(tmp_path):
-    handler = route(**{"/info": (200, INFO), "/games": (200, [{"id": 1}])})
-    client = make_client(handler, tmp_path)
-    client.get("/games", {"year": 2019})
+    # Two clients sharing one cache: the first warms it, the second is starved.
+    # A spent budget must not lock you out of data already paid for.
+    cache = Cache(tmp_path / "shared.sqlite")
+    warm = Client(
+        api_key="test-key",
+        cache=cache,
+        transport=httpx.MockTransport(
+            route(**{"/info": (200, INFO), "/games": (200, [{"id": 1}])})
+        ),
+        clock=lambda: NOW,
+    )
+    warm.get("/games", {"year": 2019})
 
     spent = dict(INFO, usedCalls=990, remainingCalls=10)
-    client._transport = httpx.MockTransport(route(**{"/info": (200, spent)}))
-    client._quota = None
-    assert client.get("/games", {"year": 2019}) == [{"id": 1}]
+    starved = Client(
+        api_key="test-key",
+        cache=cache,
+        transport=httpx.MockTransport(route(**{"/info": (200, spent)})),
+        clock=lambda: NOW,
+    )
+    assert starved.get("/games", {"year": 2019}) == [{"id": 1}]
 
 
 def test_401_raises_authentication_error(tmp_path):
@@ -1485,6 +1508,10 @@ class Client:
         """
         return self._request("/info/usage", {"days": days})
 
+    def is_cached(self, endpoint: str, params: dict[str, Any] | None = None) -> bool:
+        """True when this exact request would be served without spending a call."""
+        return self._cache.get(endpoint, dict(params or {}), now=self._clock()) is not None
+
     def get(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
         params = dict(params or {})
 
@@ -1526,10 +1553,7 @@ class Client:
 
     def estimate(self, calls: Sequence[tuple[str, dict[str, Any]]]) -> CostEstimate:
         """Predict the cost of a set of calls without making any of them."""
-        now = self._clock()
-        cached = sum(
-            1 for endpoint, params in calls if self._cache.get(endpoint, params, now=now) is not None
-        )
+        cached = sum(1 for endpoint, params in calls if self.is_cached(endpoint, params))
         return CostEstimate(
             total=len(calls),
             cached=cached,
@@ -1760,8 +1784,13 @@ git commit -m "feat: team-name canonicalization and season defaulting"
 
 ### Task 8: CLI — info, usage, and get
 
+**Layering note:** the CLI lives in its own top-level package, `cfb_cli`, not
+inside `cfbd_core`. It is the only layer permitted to import both packages,
+which is what keeps `cfbd_core` free of any dependency on `cfb_reports` when
+Task 12 adds the `report` subcommand.
+
 **Files:**
-- Create: `src/cfbd_core/cli.py`, `tests/test_cli.py`
+- Create: `src/cfb_cli/cli.py`, `tests/test_cli.py`
 
 **Interfaces:**
 - Consumes: `Client`, `Quota` from Tasks 3 and 6
@@ -1776,8 +1805,8 @@ from pathlib import Path
 
 import httpx
 
+from cfb_cli.cli import main
 from cfbd_core.cache import Cache
-from cfbd_core.cli import main
 from cfbd_core.client import Client
 
 INFO = json.loads((Path(__file__).parent / "fixtures" / "info.json").read_text())
@@ -1870,12 +1899,16 @@ def test_malformed_parameter_exits_nonzero(tmp_path, capsys):
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `.venv/bin/pytest tests/test_cli.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'cfbd_core.cli'`
+Expected: FAIL — `ModuleNotFoundError: No module named 'cfb_cli.cli'`
 
-- [ ] **Step 3: Write `src/cfbd_core/cli.py`**
+- [ ] **Step 3: Write `src/cfb_cli/cli.py`**
 
 ```python
 """Command-line interface.
+
+This package sits above both cfbd_core and cfb_reports and is the only place
+allowed to import them together. Keeping it out of cfbd_core is what lets the
+core stay reusable by a future MCP server without dragging in report rendering.
 
 `client_factory` is injectable so tests can supply a mock transport without
 touching the network or a real key.
@@ -1982,7 +2015,7 @@ Expected: prints the real tier and remaining calls. This is free — it costs no
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/cfbd_core/cli.py tests/test_cli.py
+git add src/cfb_cli/ tests/test_cli.py
 git commit -m "feat: cfbd CLI with info, usage, and get"
 ```
 
@@ -2748,7 +2781,7 @@ git commit -m "feat: theme-aware SVG chart components"
 
 **Files:**
 - Modify: `src/cfb_reports/recipes/team_season.py` (populate `Bundle.charts`)
-- Modify: `src/cfbd_core/cli.py` (add the `report` subcommand)
+- Modify: `src/cfb_cli/cli.py` (add the `report` subcommand)
 - Create: `src/cfb_reports/render/page.py`
 - Modify: `tests/test_team_season.py`, `tests/test_cli.py`
 
@@ -2887,7 +2920,7 @@ Then replace the `return Bundle(...)` statement at the end of `build()` with:
         return Bundle(recipe=self.name, params={}, sections=sections, charts=charts, notes=notes)
 ```
 
-- [ ] **Step 6: Add the `report` subcommand to `src/cfbd_core/cli.py`**
+- [ ] **Step 6: Add the `report` subcommand to `src/cfb_cli/cli.py`**
 
 Add to `build_parser()`, before `return parser`:
 
@@ -2901,14 +2934,20 @@ Add to `build_parser()`, before `return parser`:
     )
 ```
 
+Add these to the module's existing imports at the top of the file. A normal
+top-level import is correct here — `cfb_cli` sits above both packages, so it
+may import either without violating the one-way `cfbd_core` → `cfb_reports`
+constraint:
+
+```python
+from cfb_reports.recipes.base import run
+from cfb_reports.recipes.team_season import TeamSeason
+```
+
 Add the command handler above `main()`:
 
 ```python
 def _cmd_report(client: Client, name: str, team: str, year: int, dry_run: bool) -> int:
-    # Imported here so cfbd_core never depends on cfb_reports at module scope.
-    from cfb_reports.recipes.base import run
-    from cfb_reports.recipes.team_season import TeamSeason
-
     recipes = {TeamSeason.name: TeamSeason}
     if name not in recipes:
         raise CFBDError(f"Unknown recipe {name!r}. Available: {', '.join(sorted(recipes))}")
@@ -2942,7 +2981,7 @@ Expected: `8 calls, 8 cached, 0 new · N remaining` — all eight were cached by
 - [ ] **Step 9: Commit**
 
 ```bash
-git add src/cfb_reports/ src/cfbd_core/cli.py tests/
+git add src/cfb_reports/ src/cfb_cli/cli.py tests/
 git commit -m "feat: chart rendering in team-season and cfbd report command"
 ```
 
@@ -3218,7 +3257,7 @@ git commit -m "test: opt-in live end-to-end verification"
 
 | Spec requirement | Task |
 |---|---|
-| Two packages, one-way dependency | 1, 12 (report command imports `cfb_reports` inside the function) |
+| Two packages, one-way dependency | 1, 8, 12 (CLI lives in a third package, `cfb_cli`, above both) |
 | Generated endpoint catalog | 5 |
 | Hand-maintained feature map | 4 |
 | Cache tiers by volatility | 2 |
