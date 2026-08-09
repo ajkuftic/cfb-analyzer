@@ -19,7 +19,7 @@ import httpx
 
 from cfbd_core import catalog
 from cfbd_core.cache import Cache, Tier, tier_for
-from cfbd_core.config import resolve_api_key
+from cfbd_core.config import resolve_api_key, resolve_cache_path
 from cfbd_core.errors import (
     AuthenticationError,
     CFBDError,
@@ -62,7 +62,7 @@ class Client:
         current_season: int | None = None,
     ) -> None:
         self._api_key = api_key or resolve_api_key()
-        self._cache = cache if cache is not None else Cache("data/cfbd.sqlite")
+        self._cache = cache if cache is not None else Cache(resolve_cache_path())
         self._transport = transport
         self._clock = clock or (lambda: datetime.now(UTC))
         self._base_url = base_url

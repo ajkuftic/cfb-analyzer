@@ -5,13 +5,6 @@ out of the review process so they are not lost. None blocked merge.
 
 ## Worth fixing before heavy use
 
-**Cache path is relative to the working directory.**
-`src/cfbd_core/client.py` defaults to `Cache("data/cfbd.sqlite")`. Running
-`cfbd` from any directory other than the repo root silently creates a fresh,
-empty cache there and re-spends quota against a 1,000-call monthly budget.
-This is a real trap for a tool meant to be driven by a skill from an arbitrary
-working directory. Anchor it to the package root or an XDG data path.
-
 **Ad-hoc cost preview and per-report call budget were never built.**
 The design promises that off-recipe composition gets "the same cost preview,
 cache, and feature checks" and "must ask before exceeding a configurable
@@ -45,6 +38,14 @@ first — but an ad-hoc batch could show a misleading preview.
 - `bar_chart` emits invalid SVG coordinates for negative, NaN, or infinite
   values rather than raising. Judged out-of-domain for CFB data.
 
+## Resolved
+
+**Cache path was relative to the working directory.** `Client` defaulted to
+`Cache("data/cfbd.sqlite")`, so running `cfbd` from anywhere but the repo root
+created a fresh empty cache and re-spent quota. Now resolved through
+`config.resolve_cache_path()`, which anchors to the package by default and
+accepts a `CFBD_CACHE_DIR` override from the environment or `.env`.
+
 ## Deliberate non-issues
 
 Recorded so they are not "fixed" by mistake:
@@ -66,3 +67,12 @@ The three remaining recipes (`matchup`, `betting-edge`, `recruiting-class`)
 follow `team-season`'s patterns. The MCP server is a separate cycle over the
 same `cfbd_core`, and must expose a handful of tools rather than one per
 endpoint.
+
+## Portability caveat
+
+`skills/cfb-report/SKILL.md` hardcodes the absolute path to this checkout's
+`cfbd` binary, because a relative path breaks the moment the skill is invoked
+from another working directory — which is the normal case. If the repository
+moves, or if this is ever used on a second machine, the paths need updating.
+Making `install-skill.sh` rewrite them would work but would churn a committed
+file on every install.
