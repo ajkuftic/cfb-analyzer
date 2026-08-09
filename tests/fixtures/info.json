@@ -1,0 +1,17 @@
+{
+  "patronLevel": 0,
+  "tierName": "Free",
+  "monthlyLimit": 1000,
+  "remainingCalls": 999,
+  "usedCalls": 1,
+  "resetAt": "2026-09-01T00:00:00.000Z",
+  "sharedPool": true,
+  "products": ["cfb", "cbb"],
+  "features": {
+    "adjustedMetrics": false,
+    "weather": false,
+    "scoreboard": false,
+    "livePlayByPlay": false,
+    "graphQl": false
+  }
+}
