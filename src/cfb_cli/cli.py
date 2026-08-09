@@ -18,7 +18,6 @@ from datetime import UTC, datetime
 from typing import Any
 
 from cfb_reports.recipes.base import run
-from cfb_reports.recipes.betting_edge import BettingEdge
 from cfb_reports.recipes.matchup import Matchup
 from cfb_reports.recipes.recruiting_class import RecruitingClass
 from cfb_reports.recipes.team_season import TeamSeason
@@ -31,7 +30,6 @@ from cfbd_core.resolve import TeamResolver, current_season
 RECIPES = {
     TeamSeason.name: (TeamSeason, False),
     Matchup.name: (Matchup, True),
-    BettingEdge.name: (BettingEdge, False),
     RecruitingClass.name: (RecruitingClass, False),
 }
 

@@ -1,6 +1,6 @@
 ---
 name: cfb-report
-description: Use when the user asks for college football analysis — team season reviews, matchup previews, betting/ATS analysis, recruiting classes, roster questions, or anything answerable from CollegeFootballData. Produces a data bundle with charts to publish as an HTML artifact.
+description: Use when the user asks for college football analysis — team season reviews, matchup previews, recruiting classes, roster questions, or anything answerable from CollegeFootballData. Produces a data bundle with charts to publish as an HTML artifact.
 ---
 
 # CFB Report
@@ -39,12 +39,11 @@ actually started, from the CFBD calendar — not the calendar year. In August th
 upcoming season exists on the calendar with no games played, so defaulting to
 the current year would silently return empty results.
 
-## The four recipes
+## The three recipes
 
 ```bash
 cfbd report team-season      --team Michigan --year 2024
 cfbd report matchup          --team Michigan --vs "Ohio State" --year 2024
-cfbd report betting-edge     --team Michigan --year 2024
 cfbd report recruiting-class --team Michigan --year 2024
 ```
 
@@ -52,7 +51,6 @@ cfbd report recruiting-class --team Michigan --year 2024
 |---|---|---|
 | `team-season` | How good was this team, and who was on it? Record, advanced stats, PPA, ratings, full roster with geocoded hometowns. | 8 |
 | `matchup` | Who wins the history, and who is better now? All-time series plus a side-by-side efficiency comparison. Needs `--vs`. | 9 |
-| `betting-edge` | Did the market price this team correctly? Per-game cover margins, ATS record, efficiency context. | 4 |
 | `recruiting-class` | What is coming in, what is staying, what came out? Class rank and star distribution, returning production, national talent rank, NFL draft picks. | 5 |
 
 Only `matchup` takes `--vs`, and it requires it. The others reject it.
@@ -76,13 +74,13 @@ skill before writing the page, and `dataviz` if you add charts of your own.
 ## Notes are not optional
 
 Anything in `notes` must appear in the report. They carry data-quality
-disclosures: linemen with no listed weight, games with no betting line,
-recruits with no star rating, an enrichment unavailable on this tier.
+disclosures: linemen with no listed weight, recruits with no star rating,
+a team missing from the national talent table, an enrichment unavailable on
+this tier.
 
 **A total without its denominator is how a plausible number turns out to be
-wrong.** A cover rate over the games that happened to have lines, or an
-average lineman weight over the players who happened to have weights, reads as
-authoritative and is not.
+wrong.** An average lineman weight over only the players who happened to have
+a listed weight reads as authoritative and is not.
 
 ## Budget guard
 
@@ -120,8 +118,8 @@ call per team — the Big Ten is 18. Dry-run first and tell the user the cost.
   Check denominators before aggregating.
 - Hometown lat/long is populated for ~96% of players — good enough to map.
   `recruitIds` covers ~65%; treat joins to recruiting data as optional.
-- CFBD numbers postseason weeks from 1 again, so a bowl game collides with the
-  season opener unless `seasonType` is considered.
+- CFBD numbers postseason weeks from 1 again, so a bowl game collides with
+  the season opener unless `seasonType` is considered.
 - `/draft/picks` keys the college by `school`; its `team` parameter means the
   NFL club.
 - `/teams/matchup` returns an object, not an array, and omits `startYear` /

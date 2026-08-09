@@ -15,10 +15,6 @@ Known gaps and deferred findings. None block use.
   mutating a nested dict in place would corrupt the shared fixture.
 - No test covers a `.env`-sourced `op://` secret reference; the code path is
   identical to the environment-sourced one, which is tested.
-- `betting-edge` takes the median spread across providers. CFBD's own ATS
-  record agrees on Michigan 2024 (6-7-0), but a team whose providers disagree
-  more widely could diverge; the report discloses the difference when it
-  happens rather than picking a winner.
 
 ## Resolved
 
@@ -41,13 +37,13 @@ the CLI into `~/.local/bin`, so the skill refers to a bare `cfbd` that works
 from any directory.
 
 **`bar_chart` emitted invalid SVG for negative values.** Previously judged
-out-of-domain; betting cover margins are legitimately negative, so the
+out-of-domain. Any margin or differential is legitimately negative, so the
 baseline now sits at zero and bars grow in both directions.
 
 **Completed seasons were re-fetched for "live" endpoints.** `tier_for`
 checked the endpoint list before the year, so historical `/lines` data was
 re-fetched on every run. A completed season is now immutable regardless of
-endpoint — `betting-edge` re-runs cost nothing.
+endpoint, so any recipe touching a finished season re-runs for free.
 
 **`cfbd report` printed a human-readable line to stdout**, making the JSON
 output unparseable when redirected. That line now goes to stderr.
@@ -64,16 +60,23 @@ Recorded so they are not "fixed" by mistake:
 - `/teams/matchup` returns an object rather than an array, and omits
   `startYear`/`endYear` despite the spec advertising them. The series span is
   derived from the games instead.
-- CFBD restarts postseason week numbering at 1, so `betting-edge` labels bowl
-  games separately rather than colliding with the season opener.
+- CFBD restarts postseason week numbering at 1, so anything keyed on week
+  must consider `seasonType` or a bowl game collides with the opener.
 - `OL_POSITIONS` is a superset — CFBD only ever emits `"OL"`.
 - Ruff's E501 is suppressed for the generated `_catalog_data.py`.
 - A fresh `httpx.Client` per request means no connection pooling. A deliberate
   trade for the injectable-transport design that keeps the suite network-free.
 
+## Dropped
+
+`betting-edge` was built and then removed at the owner's request. The code and
+its fixtures are recoverable from git history if it is ever wanted back; the
+chart and cache-tier fixes it motivated were kept, since both are correct
+independently of it.
+
 ## Next cycle
 
-All four recipes are built. What remains is the MCP server: a thin adapter
+The three recipes are built. What remains is the MCP server: a thin adapter
 over the same `cfbd_core`, exposing a handful of tools (roughly
 `list_endpoints` / `query` / `usage` plus the recipes) rather than one per
 endpoint — 71 tool definitions would swamp any client's context.

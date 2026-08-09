@@ -44,10 +44,10 @@ def bar_chart(
     slot = plot_w / len(data)
     bar_w = max(slot * 0.7, 1)
 
-    # Negative values are real here — a betting cover margin is negative
-    # whenever a team failed to beat the number — so the baseline sits at zero
-    # and bars grow either way. A bottom-anchored baseline would emit a
-    # negative rect height, which is invalid SVG.
+    # Negative values are real for any margin or differential — point
+    # differential, rating gaps, year-over-year change — so the baseline sits
+    # at zero and bars grow either way. A bottom-anchored baseline would emit
+    # a negative rect height, which is invalid SVG and renders as nothing.
     values = [value for _, value in data]
     low = min(0.0, min(values))
     high = max(0.0, max(values))
