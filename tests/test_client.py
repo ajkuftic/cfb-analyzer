@@ -200,3 +200,25 @@ def test_estimate_counts_cached_versus_new(tmp_path):
     assert estimate.cached == 1
     assert estimate.to_fetch == 2
     assert "2 new" in estimate.describe()
+
+
+def test_client_places_its_default_cache_where_config_resolves(tmp_path, monkeypatch):
+    # Constructing a Client without an explicit cache must honour
+    # CFBD_CACHE_DIR rather than writing relative to the working directory.
+    monkeypatch.setenv("CFBD_CACHE_DIR", str(tmp_path / "elsewhere"))
+    monkeypatch.chdir(tmp_path / "..")
+    Client(api_key="test-key", transport=httpx.MockTransport(route(**{"/info": (200, INFO)})))
+    assert (tmp_path / "elsewhere" / "cfbd.sqlite").exists()
+
+
+def test_client_default_cache_is_independent_of_working_directory(tmp_path, monkeypatch):
+    monkeypatch.setenv("CFBD_CACHE_DIR", str(tmp_path / "fixed"))
+    handler = route(**{"/info": (200, INFO)})
+
+    Client(api_key="k", transport=httpx.MockTransport(handler))
+    monkeypatch.chdir(tmp_path)
+    Client(api_key="k", transport=httpx.MockTransport(handler))
+
+    # One cache directory, not one per working directory.
+    assert (tmp_path / "fixed" / "cfbd.sqlite").exists()
+    assert not (tmp_path / "data").exists()

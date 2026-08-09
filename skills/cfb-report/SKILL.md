@@ -5,6 +5,10 @@ description: Use when the user asks for college football analysis, team season r
 
 # CFB Report
 
+The CLI path below is absolute on purpose: it works from any working
+directory, and so does its cache. Re-run `scripts/install-skill.sh` if the
+repository ever moves.
+
 Generate college football reports from CollegeFootballData, published as HTML artifacts.
 
 ## Before anything else
@@ -12,7 +16,7 @@ Generate college football reports from CollegeFootballData, published as HTML ar
 Check the budget. It is free and costs no quota:
 
 ```bash
-.venv/bin/cfbd info
+/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd info
 ```
 
 The free tier is 1,000 calls per month, **shared with CFBD's basketball API**.
@@ -22,7 +26,7 @@ reports will say so.
 ## Always dry-run first
 
 ```bash
-.venv/bin/cfbd report team-season --team Michigan --year 2024 --dry-run
+/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd report team-season --team Michigan --year 2024 --dry-run
 ```
 
 Before the cost preview, the CLI prints the team and year it actually
@@ -42,7 +46,7 @@ the resolved-year line above is how you confirm which season you got.
 ## Run a report
 
 ```bash
-.venv/bin/cfbd report team-season --team Michigan --year 2024
+/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd report team-season --team Michigan --year 2024
 ```
 
 Returns JSON with three keys:
@@ -74,8 +78,8 @@ denominator is how a plausible number turns out to be wrong.**
 For anything no recipe covers, query endpoints directly:
 
 ```bash
-.venv/bin/cfbd get /roster team=Michigan year=2024
-.venv/bin/cfbd get /games year=2024 team=Michigan
+/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd get /roster team=Michigan year=2024
+/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd get /games year=2024 team=Michigan
 ```
 
 `cfbd get` validates parameters against the API's own catalog before spending a

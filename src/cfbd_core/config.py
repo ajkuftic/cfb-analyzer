@@ -1,9 +1,16 @@
-"""Credential resolution.
+"""Credential and cache-location resolution.
 
-Order: environment variable, then a gitignored .env at the repository root.
-Either source may hold an `op://` secret reference rather than a literal key,
-which is resolved through the 1Password CLI at call time. This keeps the
-switch between storage mechanisms a configuration change, not a code change.
+Credentials resolve in order: environment variable, then a gitignored .env at
+the repository root. Either source may hold an `op://` secret reference rather
+than a literal key, which is resolved through the 1Password CLI at call time.
+This keeps the switch between storage mechanisms a configuration change, not a
+code change.
+
+The cache location resolves the same way, via `CFBD_CACHE_DIR`. Its default is
+anchored to the package rather than the working directory: a relative default
+would give every invocation from a different directory its own empty cache,
+silently re-spending a metered API budget. That matters here because the tool
+is driven by a skill from wherever the conversation happens to be.
 """
 
 from __future__ import annotations
@@ -16,6 +23,8 @@ from cfbd_core.errors import MissingCredentialError
 
 _KEY = "CFBD_API_KEY"
 _SIGNUP = "https://collegefootballdata.com/key"
+_CACHE_DIR = "CFBD_CACHE_DIR"
+_CACHE_FILENAME = "cfbd.sqlite"
 
 
 def _default_dotenv_path() -> Path:
@@ -71,3 +80,34 @@ def resolve_api_key(*, env: dict[str, str] | None = None, dotenv_path: Path | No
     if not value:
         raise MissingCredentialError(f"{_KEY} resolved to an empty value.")
     return value
+
+
+def _default_cache_dir() -> Path:
+    """Anchor the cache beside the package, never to the working directory."""
+    root = Path(__file__).resolve().parents[2]
+    if "site-packages" in root.parts or "dist-packages" in root.parts:
+        # Installed non-editable: writing a growing database into the install
+        # tree would be wrong, so fall back to the user's data directory.
+        share = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
+        return Path(share) / "cfb-analyzer"
+    return root / "data"
+
+
+def resolve_cache_dir(*, env: dict[str, str] | None = None, dotenv_path: Path | None = ...) -> Path:
+    """Return the directory holding the response cache, as an absolute path."""
+    environ = os.environ if env is None else env
+    path = _default_dotenv_path() if dotenv_path is ... else dotenv_path
+
+    raw = environ.get(_CACHE_DIR) or _read_dotenv(path).get(_CACHE_DIR) or ""
+    if not raw.strip():
+        return _default_cache_dir()
+    # Resolved once, here — so a relative override is pinned to the directory
+    # in effect at resolution time rather than drifting per invocation.
+    return Path(os.path.expandvars(raw.strip())).expanduser().resolve()
+
+
+def resolve_cache_path(
+    *, env: dict[str, str] | None = None, dotenv_path: Path | None = ...
+) -> Path:
+    """Return the full path to the cache database."""
+    return resolve_cache_dir(env=env, dotenv_path=dotenv_path) / _CACHE_FILENAME
