@@ -1,0 +1,53 @@
+[
+  {
+    "year": 2024,
+    "teamId": 194,
+    "team": "Ohio State",
+    "classification": "fbs",
+    "conference": "Big Ten",
+    "division": "",
+    "expectedWins": 15.20301777267821,
+    "total": {
+      "games": 16,
+      "wins": 14,
+      "losses": 2,
+      "ties": 0
+    },
+    "conferenceGames": {
+      "games": 9,
+      "wins": 7,
+      "losses": 2,
+      "ties": 0
+    },
+    "homeGames": {
+      "games": 9,
+      "wins": 8,
+      "losses": 1,
+      "ties": 0
+    },
+    "awayGames": {
+      "games": 3,
+      "wins": 2,
+      "losses": 1,
+      "ties": 0
+    },
+    "neutralSiteGames": {
+      "games": 4,
+      "wins": 4,
+      "losses": 0,
+      "ties": 0
+    },
+    "regularSeason": {
+      "games": 12,
+      "wins": 10,
+      "losses": 2,
+      "ties": 0
+    },
+    "postseason": {
+      "games": 4,
+      "wins": 4,
+      "losses": 0,
+      "ties": 0
+    }
+  }
+]

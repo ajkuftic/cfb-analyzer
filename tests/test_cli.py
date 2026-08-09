@@ -142,9 +142,11 @@ def test_report_dry_run_prints_cost_and_fetches_nothing(tmp_path, capsys):
         client_factory=factory,
     )
     assert code == 0
-    out = capsys.readouterr().out
-    assert "team-season · Michigan · 2024" in out
-    assert "8 calls" in out
+    captured = capsys.readouterr()
+    # Resolved-team line is human context on stderr; the cost preview is the
+    # command's actual output on stdout.
+    assert "team-season · Michigan · 2024" in captured.err
+    assert "8 calls" in captured.out
     # Resolving the team name costs a /teams lookup; the recipe's own calls
     # (declared, not fetched, in a dry run) must still not be spent.
     assert "/games" not in seen
@@ -188,7 +190,7 @@ def test_report_resolves_a_team_alias_before_fetching(tmp_path, capsys):
         client_factory=factory,
     )
     assert code == 0
-    assert "team-season · Michigan · 2024" in capsys.readouterr().out
+    assert "team-season · Michigan · 2024" in capsys.readouterr().err
     assert captured["/games"][0]["team"] == "Michigan"
 
 
@@ -223,4 +225,114 @@ def test_report_year_omitted_resolves_via_calendar_not_the_calendar_year(
         client_factory=factory,
     )
     assert code == 0
-    assert "team-season · Michigan · 2025" in capsys.readouterr().out
+    assert "team-season · Michigan · 2025" in capsys.readouterr().err
+
+
+# -- the recipe registry and its new flags ----------------------------------
+
+
+def _report_factory(tmp_path, **extra):
+    payloads = {"/info": INFO, "/teams": [
+        {"school": "Michigan", "mascot": "Wolverines", "abbreviation": "MICH",
+         "alternateNames": ["U-M"]},
+        {"school": "Ohio State", "mascot": "Buckeyes", "abbreviation": "OSU",
+         "alternateNames": []},
+    ]}
+    payloads.update(extra)
+
+    def handler(request):
+        return httpx.Response(200, json=payloads.get(request.url.path, []))
+
+    def factory():
+        return Client(
+            api_key="k",
+            cache=Cache(tmp_path / "c.sqlite"),
+            transport=httpx.MockTransport(handler),
+            clock=lambda: NOW,
+        )
+
+    return factory
+
+
+def test_report_lists_all_four_recipes_when_the_name_is_unknown(tmp_path, capsys):
+    assert main(["report", "nope", "--team", "Michigan", "--year", "2024"],
+                client_factory=_report_factory(tmp_path)) == 1
+    err = capsys.readouterr().err
+    for name in ("team-season", "matchup", "betting-edge", "recruiting-class"):
+        assert name in err
+
+
+def test_matchup_requires_an_opponent(tmp_path, capsys):
+    assert main(["report", "matchup", "--team", "Michigan", "--year", "2024"],
+                client_factory=_report_factory(tmp_path)) == 1
+    assert "--vs" in capsys.readouterr().err
+
+
+def test_vs_is_rejected_by_single_team_recipes(tmp_path, capsys):
+    assert main(["report", "team-season", "--team", "Michigan", "--vs", "Ohio State",
+                 "--year", "2024"], client_factory=_report_factory(tmp_path)) == 1
+    assert "does not take --vs" in capsys.readouterr().err
+
+
+def test_matchup_resolves_both_team_aliases(tmp_path, capsys):
+    assert main(["report", "matchup", "--team", "MICH", "--vs", "OSU", "--year", "2024",
+                 "--dry-run"], client_factory=_report_factory(tmp_path)) == 0
+    assert "Michigan vs Ohio State" in capsys.readouterr().err
+
+
+def test_matchup_unresolvable_opponent_exits_1(tmp_path, capsys):
+    assert main(["report", "matchup", "--team", "Michigan", "--vs", "Ohia State",
+                 "--year", "2024"], client_factory=_report_factory(tmp_path)) == 1
+    assert "Ohia State" in capsys.readouterr().err
+
+
+def test_max_calls_refuses_an_over_budget_run(tmp_path, capsys):
+    assert main(["report", "matchup", "--team", "Michigan", "--vs", "Ohio State",
+                 "--year", "2024", "--max-calls", "2"],
+                client_factory=_report_factory(tmp_path)) == 1
+    assert "over the budget" in capsys.readouterr().err
+
+
+def test_dry_run_is_not_blocked_by_max_calls(tmp_path, capsys):
+    assert main(["report", "matchup", "--team", "Michigan", "--vs", "Ohio State",
+                 "--year", "2024", "--max-calls", "1", "--dry-run"],
+                client_factory=_report_factory(tmp_path)) == 0
+    assert "9 calls" in capsys.readouterr().out
+
+
+def test_get_dry_run_reports_cost_without_fetching(tmp_path, capsys):
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(200, json=INFO if request.url.path == "/info" else [])
+
+    def factory():
+        return Client(api_key="k", cache=Cache(tmp_path / "c.sqlite"),
+                      transport=httpx.MockTransport(handler), clock=lambda: NOW)
+
+    assert main(["get", "/games", "year=2019", "--dry-run"], client_factory=factory) == 0
+    assert "1 calls" in capsys.readouterr().out
+    assert "/games" not in seen
+
+
+def test_get_dry_run_catches_a_bad_parameter_before_spending(tmp_path, capsys):
+    assert main(["get", "/games", "yr=2019", "--dry-run"],
+                client_factory=_report_factory(tmp_path)) == 1
+    assert "does not accept" in capsys.readouterr().err
+
+
+def test_get_dry_run_flags_a_gated_endpoint(tmp_path, capsys):
+    assert main(["get", "/wepa/team/season", "year=2024", "--dry-run"],
+                client_factory=_report_factory(tmp_path)) == 0
+    assert "unavailable on this tier" in capsys.readouterr().out
+
+
+def test_report_stdout_is_pure_json_so_it_can_be_piped(tmp_path, capsys):
+    # The resolved-team line is human context and belongs on stderr; mixing it
+    # into stdout makes `cfbd report ... > out.json` unparseable.
+    assert main(["report", "team-season", "--team", "MICH", "--year", "2024"],
+                client_factory=_report_factory(tmp_path)) == 0
+    captured = capsys.readouterr()
+    json.loads(captured.out)
+    assert "Michigan" in captured.err

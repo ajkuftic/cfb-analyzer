@@ -36,3 +36,7 @@ class InvalidParameterError(CFBDError):
 
 class UnknownTeamError(CFBDError):
     """A team name could not be resolved to a canonical school."""
+
+
+class CallBudgetExceededError(CFBDError):
+    """A single operation would spend more calls than its budget allows."""

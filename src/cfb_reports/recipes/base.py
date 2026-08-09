@@ -17,7 +17,8 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from cfbd_core.client import Client, CostEstimate
-from cfbd_core.errors import FeatureUnavailableError
+from cfbd_core.config import resolve_max_calls
+from cfbd_core.errors import CallBudgetExceededError, FeatureUnavailableError
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +37,13 @@ class Bundle:
     notes: list[str] = field(default_factory=list)
 
 
+def first_row(rows: Any) -> dict[str, Any]:
+    """CFBD returns single-team queries as a one-element array."""
+    if isinstance(rows, Mapping):
+        return dict(rows)
+    return dict(rows[0]) if rows else {}
+
+
 class Recipe(Protocol):
     name: str
     requires: Set[str]
@@ -52,6 +60,7 @@ def run(
     params: Mapping[str, Any],
     *,
     dry_run: bool = False,
+    max_calls: int | None = None,
 ) -> Bundle | CostEstimate:
     """Execute a recipe, or estimate its cost without spending a call."""
     features = client.info().features
@@ -64,9 +73,21 @@ def run(
         )
 
     calls = recipe.declare(params, features=features)
+    estimate = client.estimate([(call.endpoint, call.params) for call in calls])
 
     if dry_run:
-        return client.estimate([(call.endpoint, call.params) for call in calls])
+        return estimate
+
+    # The budget check runs on every real execution, not just dry runs — the
+    # estimate is free, and a run that would blow the budget should refuse
+    # before spending the first call rather than partway through.
+    budget = resolve_max_calls() if max_calls is None else max_calls
+    if estimate.to_fetch > budget:
+        raise CallBudgetExceededError(
+            f"Recipe '{recipe.name}' would spend {estimate.to_fetch} calls, over the "
+            f"budget of {budget}. Re-run with --max-calls to raise it, or set "
+            f"CFBD_MAX_CALLS. {estimate.describe()}"
+        )
 
     responses = {call.name: client.get(call.endpoint, call.params) for call in calls}
     omitted = set(recipe.enriches) - set(features)

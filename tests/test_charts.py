@@ -65,3 +65,41 @@ def test_scatter_map_handles_a_single_point_without_dividing_by_zero():
 
 def test_palette_has_distinct_colors():
     assert len(set(PALETTE)) == len(PALETTE)
+
+
+# -- negative values are real: a betting cover margin goes both ways ---------
+
+
+def test_bar_chart_never_emits_a_negative_rect_height():
+    # A negative height is invalid SVG and renders as nothing.
+    svg = bar_chart([("W1", -20.0), ("W2", 3.5), ("Bowl", -6.0)], title="Cover margin")
+    ET.fromstring(svg)
+    heights = [float(h) for h in re.findall(r'height="(-?[\d.]+)"', svg)]
+    assert heights, "expected bars"
+    assert all(h >= 0 for h in heights)
+
+
+def test_bar_chart_places_the_baseline_between_positive_and_negative_bars():
+    svg = bar_chart([("up", 10.0), ("down", -10.0)], title="t")
+    root = ET.fromstring(svg)
+    ns = "{http://www.w3.org/2000/svg}"
+    baseline = float(root.find(f"{ns}line").get("y1"))
+    rects = root.findall(f"{ns}rect")
+    up, down = (float(r.get("y")) for r in rects)
+    # The positive bar sits above the baseline, the negative one below it.
+    assert up < baseline <= down
+
+
+def test_bar_chart_all_negative_values_still_render():
+    svg = bar_chart([("a", -3.0), ("b", -9.0)], title="t")
+    ET.fromstring(svg)
+    assert all(float(h) >= 0 for h in re.findall(r'height="(-?[\d.]+)"', svg))
+
+
+def test_bar_chart_positive_only_data_is_unchanged_in_spirit():
+    # The common case still draws bars rising from a bottom baseline.
+    svg = bar_chart([("a", 5.0), ("b", 10.0)], title="t")
+    root = ET.fromstring(svg)
+    ns = "{http://www.w3.org/2000/svg}"
+    baseline = float(root.find(f"{ns}line").get("y1"))
+    assert all(float(r.get("y")) <= baseline for r in root.findall(f"{ns}rect"))
