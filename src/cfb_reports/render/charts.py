@@ -41,25 +41,35 @@ def bar_chart(
     pad_left, pad_top, pad_bottom, pad_right = 48, 36, 40, 16
     plot_w = width - pad_left - pad_right
     plot_h = height - pad_top - pad_bottom
-    peak = max((value for _, value in data), default=0) or 1
     slot = plot_w / len(data)
     bar_w = max(slot * 0.7, 1)
+
+    # Negative values are real for any margin or differential — point
+    # differential, rating gaps, year-over-year change — so the baseline sits
+    # at zero and bars grow either way. A bottom-anchored baseline would emit
+    # a negative rect height, which is invalid SVG and renders as nothing.
+    values = [value for _, value in data]
+    low = min(0.0, min(values))
+    high = max(0.0, max(values))
+    span = (high - low) or 1.0
+    zero_y = pad_top + plot_h * (high / span)
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'role="img" aria-label="{escape(title)}">',
         f'<text x="{pad_left}" y="20" fill="currentColor" font-size="14" '
         f'font-weight="600">{escape(title)}</text>',
-        f'<line x1="{pad_left}" y1="{pad_top + plot_h}" x2="{width - pad_right}" '
-        f'y2="{pad_top + plot_h}" stroke="currentColor" opacity="0.3"/>',
+        f'<line x1="{pad_left}" y1="{zero_y:.1f}" x2="{width - pad_right}" '
+        f'y2="{zero_y:.1f}" stroke="currentColor" opacity="0.3"/>',
     ]
     for index, (label, value) in enumerate(data):
-        bar_h = (value / peak) * plot_h
+        value_y = pad_top + plot_h * ((high - value) / span)
+        top = min(value_y, zero_y)
+        bar_h = abs(value_y - zero_y)
         x = pad_left + index * slot + (slot - bar_w) / 2
-        y = pad_top + plot_h - bar_h
         color = PALETTE[index % len(PALETTE)]
         parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" '
+            f'<rect x="{x:.1f}" y="{top:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" '
             f'fill="{color}" rx="2"><title>{escape(str(label))}: {value}</title></rect>'
         )
         parts.append(

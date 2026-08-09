@@ -13,6 +13,7 @@ from cfbd_core.errors import (
     InvalidParameterError,
     QuotaExhaustedError,
     RateLimitError,
+    UnknownEndpointError,
 )
 
 NOW = datetime(2026, 8, 6, 12, 0, tzinfo=UTC)
@@ -222,3 +223,49 @@ def test_client_default_cache_is_independent_of_working_directory(tmp_path, monk
     # One cache directory, not one per working directory.
     assert (tmp_path / "fixed" / "cfbd.sqlite").exists()
     assert not (tmp_path / "data").exists()
+
+
+# -- estimate applies the same gates get() does ------------------------------
+
+
+def test_estimate_rejects_an_invalid_parameter_rather_than_counting_it(tmp_path):
+    # A preview that counts a call which would actually raise is a lie.
+    client = make_client(route(**{"/info": (200, INFO)}), tmp_path)
+    with pytest.raises(InvalidParameterError):
+        client.estimate([("/games", {"yr": 2019})])
+
+
+def test_estimate_rejects_an_unknown_endpoint(tmp_path):
+    client = make_client(route(**{"/info": (200, INFO)}), tmp_path)
+    with pytest.raises(UnknownEndpointError):
+        client.estimate([("/not-real", {})])
+
+
+def test_estimate_reports_gated_calls_separately_from_pending_ones(tmp_path):
+    client = make_client(route(**{"/info": (200, INFO)}), tmp_path)
+    estimate = client.estimate([("/games", {"year": 2019}), ("/wepa/team/season", {"year": 2019})])
+    assert estimate.total == 2
+    assert estimate.gated == ("/wepa/team/season",)
+    assert estimate.to_fetch == 1  # the gated call will never be spent
+    assert "unavailable on this tier" in estimate.describe()
+
+
+def test_estimate_counts_a_gated_call_as_pending_when_the_feature_is_present(tmp_path):
+    paid = dict(INFO, features=dict(INFO["features"], adjustedMetrics=True))
+    client = make_client(route(**{"/info": (200, paid)}), tmp_path)
+    estimate = client.estimate([("/wepa/team/season", {"year": 2019})])
+    assert estimate.gated == ()
+    assert estimate.to_fetch == 1
+
+
+def test_estimate_treats_free_endpoints_as_costless(tmp_path):
+    client = make_client(route(**{"/info": (200, INFO)}), tmp_path)
+    estimate = client.estimate([("/info", {}), ("/games", {"year": 2019})])
+    assert estimate.to_fetch == 1
+
+
+def test_estimate_makes_no_network_calls_beyond_info(tmp_path):
+    handler = route(**{"/info": (200, INFO), "/games": (200, [])})
+    client = make_client(handler, tmp_path)
+    client.estimate([("/games", {"year": 2019})])
+    assert "/games" not in handler.seen

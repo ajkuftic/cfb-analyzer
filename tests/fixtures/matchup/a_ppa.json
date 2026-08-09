@@ -1,0 +1,33 @@
+[
+  {
+    "season": 2024,
+    "conference": "Big Ten",
+    "team": "Michigan",
+    "offense": {
+      "overall": 0.11,
+      "passing": 0.12,
+      "rushing": 0.11,
+      "firstDown": -0.18,
+      "secondDown": 0.12,
+      "thirdDown": 0.57,
+      "cumulative": {
+        "total": 90,
+        "passing": 39.74,
+        "rushing": 53.5
+      }
+    },
+    "defense": {
+      "overall": 0.12,
+      "passing": 0.21,
+      "rushing": 0.04,
+      "firstDown": -0.11,
+      "secondDown": 0.12,
+      "thirdDown": 0.55,
+      "cumulative": {
+        "total": 98.8,
+        "passing": 955.2,
+        "rushing": 13.7
+      }
+    }
+  }
+]

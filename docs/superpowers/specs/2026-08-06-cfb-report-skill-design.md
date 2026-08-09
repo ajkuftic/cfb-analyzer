@@ -13,7 +13,7 @@ Four report types are in scope, matching the intended use cases:
 
 - **team-season** — season review, efficiency profile, strengths and weaknesses
 - **matchup** — head-to-head preview with opponent-adjusted comparison
-- **betting-edge** — lines and ATS records against efficiency metrics
+- ~~**betting-edge**~~ — built, then dropped at the owner's request
 - **recruiting-class** — class rankings, portal, returning production, talent
 
 `team-season` is built end-to-end first. It touches the widest slice of the core

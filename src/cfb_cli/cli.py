@@ -18,10 +18,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 from cfb_reports.recipes.base import run
+from cfb_reports.recipes.matchup import Matchup
+from cfb_reports.recipes.recruiting_class import RecruitingClass
 from cfb_reports.recipes.team_season import TeamSeason
 from cfbd_core.client import Client
 from cfbd_core.errors import CFBDError
 from cfbd_core.resolve import TeamResolver, current_season
+
+#: Recipes the `report` command can run. `needs_opponent` marks the ones whose
+#: params are a pair of teams rather than a single team.
+RECIPES = {
+    TeamSeason.name: (TeamSeason, False),
+    Matchup.name: (Matchup, True),
+    RecruitingClass.name: (RecruitingClass, False),
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,10 +46,14 @@ def build_parser() -> argparse.ArgumentParser:
     get = sub.add_parser("get", help="Fetch an endpoint")
     get.add_argument("endpoint", help="Endpoint path, e.g. /games")
     get.add_argument("params", nargs="*", help="key=value pairs")
+    get.add_argument(
+        "--dry-run", action="store_true", help="Show whether this is cached, without spending"
+    )
 
     report = sub.add_parser("report", help="Run a report recipe")
-    report.add_argument("recipe", help="Recipe name, e.g. team-season")
+    report.add_argument("recipe", help=f"One of: {', '.join(sorted(RECIPES))}")
     report.add_argument("--team", required=True)
+    report.add_argument("--vs", default=None, help="Opponent, required by the matchup recipe")
     report.add_argument(
         "--year",
         type=int,
@@ -48,6 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report.add_argument(
         "--dry-run", action="store_true", help="Show the call cost without spending any"
+    )
+    report.add_argument(
+        "--max-calls",
+        type=int,
+        default=None,
+        help="Refuse if the run would spend more than this. Defaults to CFBD_MAX_CALLS (25).",
     )
 
     return parser
@@ -83,29 +103,57 @@ def _cmd_usage(client: Client, days: int) -> int:
     return 0
 
 
-def _cmd_get(client: Client, endpoint: str, pairs: list[str]) -> int:
-    print(json.dumps(client.get(endpoint, _parse_params(pairs)), indent=2))
+def _cmd_get(client: Client, endpoint: str, pairs: list[str], dry_run: bool = False) -> int:
+    params = _parse_params(pairs)
+    if dry_run:
+        # Validates and feature-gates without fetching, so a typo or a gated
+        # endpoint fails here rather than after a call is spent.
+        print(client.estimate([(endpoint, params)]).describe())
+        return 0
+    print(json.dumps(client.get(endpoint, params), indent=2))
     return 0
 
 
-def _cmd_report(client: Client, name: str, team: str, year: int | None, dry_run: bool) -> int:
-    recipes = {TeamSeason.name: TeamSeason}
-    if name not in recipes:
-        raise CFBDError(f"Unknown recipe {name!r}. Available: {', '.join(sorted(recipes))}")
+def _cmd_report(
+    client: Client,
+    name: str,
+    team: str,
+    year: int | None,
+    dry_run: bool,
+    opponent: str | None = None,
+    max_calls: int | None = None,
+) -> int:
+    if name not in RECIPES:
+        raise CFBDError(f"Unknown recipe {name!r}. Available: {', '.join(sorted(RECIPES))}")
+    recipe_cls, needs_opponent = RECIPES[name]
+    if needs_opponent and not opponent:
+        raise CFBDError(f"Recipe {name!r} needs an opponent. Pass --vs <team>.")
+    if opponent and not needs_opponent:
+        raise CFBDError(f"Recipe {name!r} does not take --vs.")
 
     # Resolve before spending any recipe calls: CFBD matches team names
     # literally and returns an empty array for an unknown one rather than an
     # error, so an unresolved name must fail here instead of surfacing as a
     # silently empty report. Same rationale for the year default: the
     # calendar year is not necessarily a season with data yet.
-    canonical_team = TeamResolver.from_client(client).canonical(team)
+    resolver = TeamResolver.from_client(client)
+    canonical_team = resolver.canonical(team)
     resolved_year = year if year is not None else current_season(client, now=datetime.now(UTC))
 
-    print(f"{name} · {canonical_team} · {resolved_year}")
+    if needs_opponent:
+        canonical_opponent = resolver.canonical(opponent)
+        params: dict[str, Any] = {
+            "team1": canonical_team,
+            "team2": canonical_opponent,
+            "year": resolved_year,
+        }
+        print(f"{name} · {canonical_team} vs {canonical_opponent} · {resolved_year}",
+              file=sys.stderr)
+    else:
+        params = {"team": canonical_team, "year": resolved_year}
+        print(f"{name} · {canonical_team} · {resolved_year}", file=sys.stderr)
 
-    result = run(
-        recipes[name](), client, {"team": canonical_team, "year": resolved_year}, dry_run=dry_run
-    )
+    result = run(recipe_cls(), client, params, dry_run=dry_run, max_calls=max_calls)
     if dry_run:
         print(result.describe())
         return 0
@@ -128,9 +176,17 @@ def main(
             case "usage":
                 return _cmd_usage(client, args.days)
             case "get":
-                return _cmd_get(client, args.endpoint, args.params)
+                return _cmd_get(client, args.endpoint, args.params, args.dry_run)
             case "report":
-                return _cmd_report(client, args.recipe, args.team, args.year, args.dry_run)
+                return _cmd_report(
+                    client,
+                    args.recipe,
+                    args.team,
+                    args.year,
+                    args.dry_run,
+                    opponent=args.vs,
+                    max_calls=args.max_calls,
+                )
     except CFBDError as exc:
         print(str(exc), file=sys.stderr)
         return 1

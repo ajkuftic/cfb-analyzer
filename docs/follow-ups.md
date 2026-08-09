@@ -1,50 +1,52 @@
 # Follow-ups
 
-Known gaps and deferred findings from the initial build (2026-08-06), carried
-out of the review process so they are not lost. None blocked merge.
+Known gaps and deferred findings. None block use.
 
-## Worth fixing before heavy use
+## Open
 
-**Ad-hoc cost preview and per-report call budget were never built.**
-The design promises that off-recipe composition gets "the same cost preview,
-cache, and feature checks" and "must ask before exceeding a configurable
-per-report call budget." In practice `cfbd get` has no `--dry-run`, and no
-budget mechanism exists. The skill instructs the model to dry-run recipes and
-use judgment for ad-hoc calls, which covers the common case, but the promise
-is unmet.
-
-**`estimate()` and `is_cached()` skip validation and feature gating.**
-A dry-run counts an invalid or feature-gated call as "to fetch" even though
-`get()` would raise before spending anything. Recipe-driven paths are safe —
-`declare()` only emits catalog-valid calls and required-feature gating runs
-first — but an ad-hoc batch could show a misleading preview.
-
-## Smaller
-
-- The `usage` command's caveat names `/info` as unbilled but not `/info/usage`.
-- `cfbd get` parameter edge cases (`key=`, negative integers, values containing
-  `=`) are handled correctly but untested.
 - Two `Call`s sharing a `name` would collide in a recipe's response dict.
-  Recipe-authoring responsibility, currently untested.
+  Recipe-authoring responsibility, currently untested. All four shipped
+  recipes are checked for unique names.
 - `default=str` in `_cmd_report`'s JSON dump is a defensive no-op today; a
   future `datetime` or `Decimal` field would be silently stringified rather
   than failing loudly.
-- Chart tests assert `home_states` content but only presence for `hometowns`.
 - `tests/test_quota.py`'s `_info()` uses a shallow `dict(FIXTURE)` copy. Safe
   for current tests, which only delete top-level keys, but a future test
   mutating a nested dict in place would corrupt the shared fixture.
 - No test covers a `.env`-sourced `op://` secret reference; the code path is
   identical to the environment-sourced one, which is tested.
-- `bar_chart` emits invalid SVG coordinates for negative, NaN, or infinite
-  values rather than raising. Judged out-of-domain for CFB data.
 
 ## Resolved
 
 **Cache path was relative to the working directory.** `Client` defaulted to
 `Cache("data/cfbd.sqlite")`, so running `cfbd` from anywhere but the repo root
 created a fresh empty cache and re-spent quota. Now resolved through
-`config.resolve_cache_path()`, which anchors to the package by default and
-accepts a `CFBD_CACHE_DIR` override from the environment or `.env`.
+`config.resolve_cache_path()`, which anchors to the package and accepts a
+`CFBD_CACHE_DIR` override.
+
+**No ad-hoc cost preview, no call budget.** `cfbd get --dry-run` now reports
+cost without spending, and every recipe run refuses above `CFBD_MAX_CALLS`
+(default 25) unless `--max-calls` raises it. Cached calls do not count.
+
+**`estimate()` skipped validation and feature gating.** It now applies both,
+so a preview cannot promise a call that `get()` would reject, and gated
+endpoints are reported separately rather than counted as pending work.
+
+**`SKILL.md` hardcoded an absolute path.** `install-skill.sh` now also links
+the CLI into `~/.local/bin`, so the skill refers to a bare `cfbd` that works
+from any directory.
+
+**`bar_chart` emitted invalid SVG for negative values.** Previously judged
+out-of-domain. Any margin or differential is legitimately negative, so the
+baseline now sits at zero and bars grow in both directions.
+
+**Completed seasons were re-fetched for "live" endpoints.** `tier_for`
+checked the endpoint list before the year, so historical `/lines` data was
+re-fetched on every run. A completed season is now immutable regardless of
+endpoint, so any recipe touching a finished season re-runs for free.
+
+**`cfbd report` printed a human-readable line to stdout**, making the JSON
+output unparseable when redirected. That line now goes to stderr.
 
 ## Deliberate non-issues
 
@@ -54,25 +56,27 @@ Recorded so they are not "fixed" by mistake:
   0 lb lineman is an upstream artifact; routing it to `missing_weight` is more
   truthful than letting it drag the mean down while reporting full coverage.
 - `totalOpportunies` is misspelled upstream by CFBD. Match their spelling.
-- `OL_POSITIONS` is a superset — CFBD only ever emits `"OL"`, never
-  `OT`/`OG`/`C`/`G`/`T`. The extra entries are harmless.
-- Ruff's E501 is suppressed for `src/cfbd_core/_catalog_data.py`, which is
-  generated. Hand-wrapping it would be reverted by the next generator run.
+- `/draft/picks` keys the college by `school`; `team` means the NFL club.
+- `/teams/matchup` returns an object rather than an array, and omits
+  `startYear`/`endYear` despite the spec advertising them. The series span is
+  derived from the games instead.
+- CFBD restarts postseason week numbering at 1, so anything keyed on week
+  must consider `seasonType` or a bowl game collides with the opener.
+- `OL_POSITIONS` is a superset — CFBD only ever emits `"OL"`.
+- Ruff's E501 is suppressed for the generated `_catalog_data.py`.
 - A fresh `httpx.Client` per request means no connection pooling. A deliberate
   trade for the injectable-transport design that keeps the suite network-free.
 
+## Dropped
+
+`betting-edge` was built and then removed at the owner's request. The code and
+its fixtures are recoverable from git history if it is ever wanted back; the
+chart and cache-tier fixes it motivated were kept, since both are correct
+independently of it.
+
 ## Next cycle
 
-The three remaining recipes (`matchup`, `betting-edge`, `recruiting-class`)
-follow `team-season`'s patterns. The MCP server is a separate cycle over the
-same `cfbd_core`, and must expose a handful of tools rather than one per
-endpoint.
-
-## Portability caveat
-
-`skills/cfb-report/SKILL.md` hardcodes the absolute path to this checkout's
-`cfbd` binary, because a relative path breaks the moment the skill is invoked
-from another working directory — which is the normal case. If the repository
-moves, or if this is ever used on a second machine, the paths need updating.
-Making `install-skill.sh` rewrite them would work but would churn a committed
-file on every install.
+The three recipes are built. What remains is the MCP server: a thin adapter
+over the same `cfbd_core`, exposing a handful of tools (roughly
+`list_endpoints` / `query` / `usage` plus the recipes) rather than one per
+endpoint — 71 tool definitions would swamp any client's context.
