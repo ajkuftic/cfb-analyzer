@@ -19,12 +19,14 @@ import os
 import subprocess
 from pathlib import Path
 
-from cfbd_core.errors import MissingCredentialError
+from cfbd_core.errors import CFBDError, MissingCredentialError
 
 _KEY = "CFBD_API_KEY"
 _SIGNUP = "https://collegefootballdata.com/key"
 _CACHE_DIR = "CFBD_CACHE_DIR"
 _CACHE_FILENAME = "cfbd.sqlite"
+_MAX_CALLS = "CFBD_MAX_CALLS"
+_DEFAULT_MAX_CALLS = 25
 
 
 def _default_dotenv_path() -> Path:
@@ -111,3 +113,24 @@ def resolve_cache_path(
 ) -> Path:
     """Return the full path to the cache database."""
     return resolve_cache_dir(env=env, dotenv_path=dotenv_path) / _CACHE_FILENAME
+
+
+def resolve_max_calls(*, env: dict[str, str] | None = None, dotenv_path: Path | None = ...) -> int:
+    """Calls a single operation may spend before it must ask.
+
+    A guard against one careless command draining a metered monthly budget —
+    a conference-wide sweep is one call per team, which adds up fast.
+    """
+    environ = os.environ if env is None else env
+    path = _default_dotenv_path() if dotenv_path is ... else dotenv_path
+
+    raw = (environ.get(_MAX_CALLS) or _read_dotenv(path).get(_MAX_CALLS) or "").strip()
+    if not raw:
+        return _DEFAULT_MAX_CALLS
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise CFBDError(f"{_MAX_CALLS} must be an integer, got {raw!r}.") from exc
+    if value < 1:
+        raise CFBDError(f"{_MAX_CALLS} must be at least 1, got {value}.")
+    return value

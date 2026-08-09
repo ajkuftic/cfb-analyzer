@@ -1,0 +1,19 @@
+[
+  {
+    "season": 2024,
+    "team": "Michigan",
+    "conference": "Big Ten",
+    "totalPPA": 145.6,
+    "totalPassingPPA": 15.7,
+    "totalReceivingPPA": 108.6,
+    "totalRushingPPA": 21.3,
+    "percentPPA": 0.26,
+    "percentPassingPPA": 0.083,
+    "percentReceivingPPA": 0.408,
+    "percentRushingPPA": 0.204,
+    "usage": 0.321,
+    "passingUsage": 0.077,
+    "receivingUsage": 0.471,
+    "rushingUsage": 0.411
+  }
+]

@@ -1,22 +1,21 @@
 ---
 name: cfb-report
-description: Use when the user asks for college football analysis, team season reviews, matchup previews, roster or recruiting breakdowns, or any question answerable from CollegeFootballData — generates a data bundle with charts and publishes an HTML artifact.
+description: Use when the user asks for college football analysis — team season reviews, matchup previews, betting/ATS analysis, recruiting classes, roster questions, or anything answerable from CollegeFootballData. Produces a data bundle with charts to publish as an HTML artifact.
 ---
 
 # CFB Report
 
-The CLI path below is absolute on purpose: it works from any working
-directory, and so does its cache. Re-run `scripts/install-skill.sh` if the
-repository ever moves.
-
 Generate college football reports from CollegeFootballData, published as HTML artifacts.
+
+`cfbd` is on PATH and works from any working directory, as does its cache. If
+the command is not found, run `scripts/install-skill.sh` in the repo.
 
 ## Before anything else
 
 Check the budget. It is free and costs no quota:
 
 ```bash
-/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd info
+cfbd info
 ```
 
 The free tier is 1,000 calls per month, **shared with CFBD's basketball API**.
@@ -26,80 +25,105 @@ reports will say so.
 ## Always dry-run first
 
 ```bash
-/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd report team-season --team Michigan --year 2024 --dry-run
+cfbd report team-season --team Michigan --year 2024 --dry-run
 ```
 
-Before the cost preview, the CLI prints the team and year it actually
-resolved to, e.g. `team-season · Michigan · 2024` — check this matches what
-the user asked for. Then it prints `N calls, N cached, N new · N remaining`
-without spending anything toward the report itself (resolving the team name
-does spend one `/teams` call the first time; see below). Show the cost
-preview to the user before running a report that needs more than a few new
-calls. A cached report costs nothing — re-runs are free.
+The CLI first prints the team and year it resolved to — `team-season · Michigan
+· 2024` — so check that matches what the user asked for. Then it prints
+`N calls, N cached, N new · N remaining` without spending anything toward the
+report. Show that preview before running anything needing more than a few new
+calls. A cached report costs nothing; re-runs are free.
 
-`--year` is optional. Omit it and the CLI defaults to the most recent season
-that has actually started, using the CFBD calendar — not the calendar year.
-In August, the upcoming season exists on the calendar but has no games yet,
-so defaulting to `datetime.now().year` would silently return empty results;
-the resolved-year line above is how you confirm which season you got.
+`--year` is optional. Omitted, it defaults to the most recent season that has
+actually started, from the CFBD calendar — not the calendar year. In August the
+upcoming season exists on the calendar with no games played, so defaulting to
+the current year would silently return empty results.
 
-## Run a report
+## The four recipes
 
 ```bash
-/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd report team-season --team Michigan --year 2024
+cfbd report team-season      --team Michigan --year 2024
+cfbd report matchup          --team Michigan --vs "Ohio State" --year 2024
+cfbd report betting-edge     --team Michigan --year 2024
+cfbd report recruiting-class --team Michigan --year 2024
 ```
 
-Returns JSON with three keys:
+| Recipe | Answers | Calls |
+|---|---|---|
+| `team-season` | How good was this team, and who was on it? Record, advanced stats, PPA, ratings, full roster with geocoded hometowns. | 8 |
+| `matchup` | Who wins the history, and who is better now? All-time series plus a side-by-side efficiency comparison. Needs `--vs`. | 9 |
+| `betting-edge` | Did the market price this team correctly? Per-game cover margins, ATS record, efficiency context. | 4 |
+| `recruiting-class` | What is coming in, what is staying, what came out? Class rank and star distribution, returning production, national talent rank, NFL draft picks. | 5 |
 
-- `sections` — computed data (record, advanced stats, PPA, ratings, roster)
+Only `matchup` takes `--vs`, and it requires it. The others reject it.
+
+Each returns JSON with three keys:
+
+- `sections` — computed data
 - `charts` — pre-rendered SVG strings, ready to embed
 - `notes` — **disclosures you must surface in the report**
 
 ## Your job versus the tool's
 
 The tool fetches, computes, and renders charts. **You write the analysis.**
-Read `sections`, decide what actually matters for this team and season, and
-write it. Do not just narrate the numbers back — interpret them.
+Read `sections`, decide what actually matters, and write it. Do not narrate the
+numbers back — interpret them.
 
 Assemble the page and publish with the Artifact tool. Embed the `charts` SVGs
-inline; they are self-contained and already theme-aware. Load the
-`artifact-design` skill before writing the page, and `dataviz` if you add
-charts of your own.
+inline; they are self-contained and theme-aware. Load the `artifact-design`
+skill before writing the page, and `dataviz` if you add charts of your own.
 
 ## Notes are not optional
 
-Anything in `notes` must appear in the report. They cover omitted enrichments
-and incomplete data — for example, that three offensive linemen have no listed
-weight, so the line total covers only the players who do. **A total without its
-denominator is how a plausible number turns out to be wrong.**
+Anything in `notes` must appear in the report. They carry data-quality
+disclosures: linemen with no listed weight, games with no betting line,
+recruits with no star rating, an enrichment unavailable on this tier.
+
+**A total without its denominator is how a plausible number turns out to be
+wrong.** A cover rate over the games that happened to have lines, or an
+average lineman weight over the players who happened to have weights, reads as
+authoritative and is not.
+
+## Budget guard
+
+A run refuses if it would spend more than 25 new calls, so one careless
+command cannot drain the month. Raise it deliberately:
+
+```bash
+cfbd report team-season --team Michigan --year 2024 --max-calls 50
+```
+
+Or set `CFBD_MAX_CALLS` in `.env`. Cached calls do not count toward it.
 
 ## Ad-hoc questions
 
-For anything no recipe covers, query endpoints directly:
+For anything no recipe covers:
 
 ```bash
-/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd get /roster team=Michigan year=2024
-/Users/ajkuftic/Claude/cfb-analyzer/.venv/bin/cfbd get /games year=2024 team=Michigan
+cfbd get /roster team=Michigan year=2024 --dry-run   # cost first
+cfbd get /roster team=Michigan year=2024
 ```
 
-`cfbd get` validates parameters against the API's own catalog before spending a
-call, so a typo fails loudly instead of returning an empty array.
+`--dry-run` validates parameters and checks tier availability without
+spending, so a typo or a gated endpoint fails before it costs anything.
 
-**Budget discipline:** one team is one call. A conference-wide comparison is
-one call per team — the Big Ten is 18. Dry-run first, and tell the user the
-cost before spending it.
+**Budget discipline:** one team is one call. A conference-wide sweep is one
+call per team — the Big Ten is 18. Dry-run first and tell the user the cost.
 
 ## Data quirks worth knowing
 
+- `cfbd report` resolves `--team` against the real `/teams` list, so `Michgan`
+  fails loudly with suggestions. **`cfbd get` does not** — it passes parameters
+  straight through, and CFBD returns an empty array for an unknown name rather
+  than an error. Validate names yourself when using `get`.
 - Roster rows are occasionally near-empty, carrying only `id` and `recruitIds`.
-  Always check denominators before aggregating.
-- Hometown lat/long is populated for about 96% of players — good enough to map.
-- `recruitIds` covers about 65% of a roster; treat joins to recruiting data as
-  optional.
+  Check denominators before aggregating.
+- Hometown lat/long is populated for ~96% of players — good enough to map.
+  `recruitIds` covers ~65%; treat joins to recruiting data as optional.
+- CFBD numbers postseason weeks from 1 again, so a bowl game collides with the
+  season opener unless `seasonType` is considered.
+- `/draft/picks` keys the college by `school`; its `team` parameter means the
+  NFL club.
+- `/teams/matchup` returns an object, not an array, and omits `startYear` /
+  `endYear` despite the spec advertising them.
 - CFBD misspells `totalOpportunies` in advanced stats. That is upstream.
-- CFBD itself matches team names literally and returns an empty array for an
-  unrecognized one, not an error. `cfbd report` resolves `--team` against the
-  real `/teams` list before fetching anything else, so a typo like `Michgan`
-  fails loudly with suggestions instead of silently producing an empty
-  report. This does not apply to `cfbd get` — that command passes parameters
-  straight through, so validate names yourself when using it directly.

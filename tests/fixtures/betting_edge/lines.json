@@ -1,0 +1,629 @@
+[
+  {
+    "id": 401628518,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 8,
+    "startDate": "2024-10-19T19:30:00.000Z",
+    "homeTeamId": 356,
+    "homeTeam": "Illinois",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 21,
+    "awayTeamId": 130,
+    "awayTeam": "Michigan",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 7,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": 6,
+        "formattedSpread": "Michigan -6",
+        "spreadOpen": 2,
+        "overUnder": 44,
+        "overUnderOpen": null,
+        "homeMoneyline": 180,
+        "awayMoneyline": -218
+      },
+      {
+        "provider": "Bovada",
+        "spread": 6,
+        "formattedSpread": "Michigan -6.0",
+        "spreadOpen": 1.5,
+        "overUnder": 44,
+        "overUnderOpen": 44,
+        "homeMoneyline": 100,
+        "awayMoneyline": -120
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": 5.5,
+        "formattedSpread": "Michigan -5.5",
+        "spreadOpen": 1,
+        "overUnder": 44.5,
+        "overUnderOpen": 43.5,
+        "homeMoneyline": 190,
+        "awayMoneyline": -225
+      }
+    ]
+  },
+  {
+    "id": 401628529,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 9,
+    "startDate": "2024-10-26T23:30:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 24,
+    "awayTeamId": 127,
+    "awayTeam": "Michigan State",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 17,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": -3.5,
+        "formattedSpread": "Michigan -3.5",
+        "spreadOpen": -22,
+        "overUnder": 39,
+        "overUnderOpen": null,
+        "homeMoneyline": -155,
+        "awayMoneyline": 130
+      },
+      {
+        "provider": "Bovada",
+        "spread": -3,
+        "formattedSpread": "Michigan -3.0",
+        "spreadOpen": -4,
+        "overUnder": 39,
+        "overUnderOpen": 40.5,
+        "homeMoneyline": -220,
+        "awayMoneyline": 180
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": -3.5,
+        "formattedSpread": "Michigan -3.5",
+        "spreadOpen": -5,
+        "overUnder": 39.5,
+        "overUnderOpen": 40.5,
+        "homeMoneyline": -150,
+        "awayMoneyline": 130
+      }
+    ]
+  },
+  {
+    "id": 401628489,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 4,
+    "startDate": "2024-09-21T19:30:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 27,
+    "awayTeamId": 30,
+    "awayTeam": "USC",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 24,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": 4,
+        "formattedSpread": "USC -4",
+        "spreadOpen": -9,
+        "overUnder": 44,
+        "overUnderOpen": null,
+        "homeMoneyline": 154,
+        "awayMoneyline": -185
+      },
+      {
+        "provider": "Bovada",
+        "spread": 4,
+        "formattedSpread": "USC -4.0",
+        "spreadOpen": 5.5,
+        "overUnder": 44.5,
+        "overUnderOpen": 46.5,
+        "homeMoneyline": 160,
+        "awayMoneyline": -185
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": 4.5,
+        "formattedSpread": "USC -4.5",
+        "spreadOpen": 5.5,
+        "overUnder": 43.5,
+        "overUnderOpen": 46.5,
+        "homeMoneyline": 160,
+        "awayMoneyline": -190
+      }
+    ]
+  },
+  {
+    "id": 401677102,
+    "season": 2024,
+    "seasonType": "postseason",
+    "week": 1,
+    "startDate": "2024-12-31T17:00:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 19,
+    "awayTeamId": 333,
+    "awayTeam": "Alabama",
+    "awayConference": "SEC",
+    "awayClassification": "fbs",
+    "awayScore": 13,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": 16.5,
+        "formattedSpread": "Alabama -16.5",
+        "spreadOpen": null,
+        "overUnder": 45.5,
+        "overUnderOpen": 43.5,
+        "homeMoneyline": 575,
+        "awayMoneyline": -850
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": 16.5,
+        "formattedSpread": "Alabama -16.5",
+        "spreadOpen": 11.5,
+        "overUnder": 45.5,
+        "overUnderOpen": 43.5,
+        "homeMoneyline": 550,
+        "awayMoneyline": -900
+      },
+      {
+        "provider": "Bovada",
+        "spread": 16.5,
+        "formattedSpread": "Alabama -16.5",
+        "spreadOpen": 10,
+        "overUnder": 45,
+        "overUnderOpen": 43,
+        "homeMoneyline": 295,
+        "awayMoneyline": -390
+      }
+    ]
+  },
+  {
+    "id": 401628347,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 2,
+    "startDate": "2024-09-07T16:00:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 12,
+    "awayTeamId": 251,
+    "awayTeam": "Texas",
+    "awayConference": "SEC",
+    "awayClassification": "fbs",
+    "awayScore": 31,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": 7,
+        "formattedSpread": "Texas -7",
+        "spreadOpen": 3.5,
+        "overUnder": 42,
+        "overUnderOpen": null,
+        "homeMoneyline": 200,
+        "awayMoneyline": -245
+      },
+      {
+        "provider": "Bovada",
+        "spread": 6.5,
+        "formattedSpread": "Texas -6.5",
+        "spreadOpen": 6,
+        "overUnder": 42,
+        "overUnderOpen": 45.5,
+        "homeMoneyline": 235,
+        "awayMoneyline": -285
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": 6.5,
+        "formattedSpread": "Texas -6.5",
+        "spreadOpen": 7.5,
+        "overUnder": 41.5,
+        "overUnderOpen": 42.5,
+        "homeMoneyline": 200,
+        "awayMoneyline": -240
+      }
+    ]
+  },
+  {
+    "id": 401628505,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 6,
+    "startDate": "2024-10-05T23:30:00.000Z",
+    "homeTeamId": 264,
+    "homeTeam": "Washington",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 27,
+    "awayTeamId": 130,
+    "awayTeam": "Michigan",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 17,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": -1.5,
+        "formattedSpread": "Washington -1.5",
+        "spreadOpen": 8.5,
+        "overUnder": 39.5,
+        "overUnderOpen": null,
+        "homeMoneyline": -118,
+        "awayMoneyline": -102
+      },
+      {
+        "provider": "Bovada",
+        "spread": -1.5,
+        "formattedSpread": "Washington -1.5",
+        "spreadOpen": -3,
+        "overUnder": 39.5,
+        "overUnderOpen": 41,
+        "homeMoneyline": -140,
+        "awayMoneyline": 120
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": -1.5,
+        "formattedSpread": "Washington -1.5",
+        "spreadOpen": -2.5,
+        "overUnder": 39.5,
+        "overUnderOpen": 40.5,
+        "homeMoneyline": -120,
+        "awayMoneyline": -105
+      }
+    ]
+  },
+  {
+    "id": 401628557,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 13,
+    "startDate": "2024-11-23T20:30:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 50,
+    "awayTeamId": 77,
+    "awayTeam": "Northwestern",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 6,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -13.5,
+        "overUnder": 35.5,
+        "overUnderOpen": null,
+        "homeMoneyline": -425,
+        "awayMoneyline": 330
+      },
+      {
+        "provider": "Bovada",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -12,
+        "overUnder": 35,
+        "overUnderOpen": 38,
+        "homeMoneyline": -450,
+        "awayMoneyline": 335
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -12.5,
+        "overUnder": 34.5,
+        "overUnderOpen": 37.5,
+        "homeMoneyline": -425,
+        "awayMoneyline": 320
+      }
+    ]
+  },
+  {
+    "id": 401628536,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 10,
+    "startDate": "2024-11-02T19:30:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 17,
+    "awayTeamId": 2483,
+    "awayTeam": "Oregon",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 38,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": 14.5,
+        "formattedSpread": "Oregon -14.5",
+        "spreadOpen": 3,
+        "overUnder": 45.5,
+        "overUnderOpen": null,
+        "homeMoneyline": 500,
+        "awayMoneyline": -810
+      },
+      {
+        "provider": "Bovada",
+        "spread": 14.5,
+        "formattedSpread": "Oregon -14.5",
+        "spreadOpen": 16,
+        "overUnder": 45,
+        "overUnderOpen": 45,
+        "homeMoneyline": 500,
+        "awayMoneyline": -750
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": 14.5,
+        "formattedSpread": "Oregon -14.5",
+        "spreadOpen": 14.5,
+        "overUnder": 45.5,
+        "overUnderOpen": 44.5,
+        "homeMoneyline": 475,
+        "awayMoneyline": -750
+      }
+    ]
+  },
+  {
+    "id": 401628566,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 14,
+    "startDate": "2024-11-30T17:00:00.000Z",
+    "homeTeamId": 194,
+    "homeTeam": "Ohio State",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 10,
+    "awayTeamId": 130,
+    "awayTeam": "Michigan",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 13,
+    "lines": [
+      {
+        "provider": "ESPN Bet",
+        "spread": -20.5,
+        "formattedSpread": "Ohio State -20.5",
+        "spreadOpen": -20.5,
+        "overUnder": 41.5,
+        "overUnderOpen": 43.5,
+        "homeMoneyline": -2000,
+        "awayMoneyline": 1000
+      },
+      {
+        "provider": "Bovada",
+        "spread": -20,
+        "formattedSpread": "Ohio State -20.0",
+        "spreadOpen": -20.5,
+        "overUnder": 42,
+        "overUnderOpen": 43,
+        "homeMoneyline": -1500,
+        "awayMoneyline": 775
+      },
+      {
+        "provider": "DraftKings",
+        "spread": -19.5,
+        "formattedSpread": "Ohio State -19.5",
+        "spreadOpen": -10,
+        "overUnder": 41.5,
+        "overUnderOpen": null,
+        "homeMoneyline": -1350,
+        "awayMoneyline": 800
+      }
+    ]
+  },
+  {
+    "id": 401628452,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 1,
+    "startDate": "2024-08-31T23:30:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 30,
+    "awayTeamId": 278,
+    "awayTeam": "Fresno State",
+    "awayConference": "Mountain West",
+    "awayClassification": "fbs",
+    "awayScore": 10,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": -21,
+        "formattedSpread": "Michigan -21",
+        "spreadOpen": -21,
+        "overUnder": 48,
+        "overUnderOpen": 48,
+        "homeMoneyline": -1800,
+        "awayMoneyline": 1000
+      },
+      {
+        "provider": "Bovada",
+        "spread": -21,
+        "formattedSpread": "Michigan -21.0",
+        "spreadOpen": -21,
+        "overUnder": 45,
+        "overUnderOpen": 47.5,
+        "homeMoneyline": -1800,
+        "awayMoneyline": 850
+      }
+    ]
+  },
+  {
+    "id": 401628497,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 5,
+    "startDate": "2024-09-28T16:00:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 27,
+    "awayTeamId": 135,
+    "awayTeam": "Minnesota",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 24,
+    "lines": [
+      {
+        "provider": "DraftKings",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -11,
+        "overUnder": 34.5,
+        "overUnderOpen": null,
+        "homeMoneyline": -410,
+        "awayMoneyline": 320
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -10,
+        "overUnder": 34.5,
+        "overUnderOpen": 39.5,
+        "homeMoneyline": -425,
+        "awayMoneyline": 340
+      },
+      {
+        "provider": "Bovada",
+        "spread": -10.5,
+        "formattedSpread": "Michigan -10.5",
+        "spreadOpen": -9,
+        "overUnder": 34.5,
+        "overUnderOpen": 38,
+        "homeMoneyline": -380,
+        "awayMoneyline": 290
+      }
+    ]
+  },
+  {
+    "id": 401628541,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 11,
+    "startDate": "2024-11-09T20:30:00.000Z",
+    "homeTeamId": 84,
+    "homeTeam": "Indiana",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 20,
+    "awayTeamId": 130,
+    "awayTeam": "Michigan",
+    "awayConference": "Big Ten",
+    "awayClassification": "fbs",
+    "awayScore": 15,
+    "lines": [
+      {
+        "provider": "Bovada",
+        "spread": -14.5,
+        "formattedSpread": "Indiana -14.5",
+        "spreadOpen": -14,
+        "overUnder": 47.5,
+        "overUnderOpen": 49,
+        "homeMoneyline": -650,
+        "awayMoneyline": 450
+      },
+      {
+        "provider": "ESPN Bet",
+        "spread": -14.5,
+        "formattedSpread": "Indiana -14.5",
+        "spreadOpen": -14,
+        "overUnder": 47.5,
+        "overUnderOpen": 48.5,
+        "homeMoneyline": -700,
+        "awayMoneyline": 450
+      },
+      {
+        "provider": "DraftKings",
+        "spread": -14.5,
+        "formattedSpread": "Indiana -14.5",
+        "spreadOpen": -9.5,
+        "overUnder": 47.5,
+        "overUnderOpen": null,
+        "homeMoneyline": -650,
+        "awayMoneyline": 470
+      }
+    ]
+  },
+  {
+    "id": 401628479,
+    "season": 2024,
+    "seasonType": "regular",
+    "week": 3,
+    "startDate": "2024-09-14T16:00:00.000Z",
+    "homeTeamId": 130,
+    "homeTeam": "Michigan",
+    "homeConference": "Big Ten",
+    "homeClassification": "fbs",
+    "homeScore": 28,
+    "awayTeamId": 2032,
+    "awayTeam": "Arkansas State",
+    "awayConference": "Sun Belt",
+    "awayClassification": "fbs",
+    "awayScore": 18,
+    "lines": [
+      {
+        "provider": "ESPN Bet",
+        "spread": -22,
+        "formattedSpread": "Michigan -22",
+        "spreadOpen": -24,
+        "overUnder": 47.5,
+        "overUnderOpen": 45.5,
+        "homeMoneyline": -1800,
+        "awayMoneyline": 1000
+      },
+      {
+        "provider": "Bovada",
+        "spread": -21.5,
+        "formattedSpread": "Michigan -21.5",
+        "spreadOpen": -23.5,
+        "overUnder": 47.5,
+        "overUnderOpen": 47.5,
+        "homeMoneyline": -2200,
+        "awayMoneyline": 1000
+      },
+      {
+        "provider": "DraftKings",
+        "spread": -22.5,
+        "formattedSpread": "Michigan -22.5",
+        "spreadOpen": -22.5,
+        "overUnder": 45.5,
+        "overUnderOpen": 45.5,
+        "homeMoneyline": -1600,
+        "awayMoneyline": 900
+      }
+    ]
+  }
+]
