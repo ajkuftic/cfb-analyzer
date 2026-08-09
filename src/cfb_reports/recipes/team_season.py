@@ -16,7 +16,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence, Set
 from typing import Any
 
-from cfb_reports.recipes.base import Bundle, Call
+from cfb_reports.recipes.base import Bundle, Call, first_row
 from cfb_reports.render.charts import bar_chart, scatter_map
 
 OL_POSITIONS = frozenset({"OL", "OT", "OG", "C", "G", "T"})
@@ -53,8 +53,7 @@ def summarize_weights(roster: Sequence[Mapping[str, Any]], positions: Set[str]) 
 
 
 def _first(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """CFBD returns single-team queries as one-element arrays."""
-    return dict(rows[0]) if rows else {}
+    return first_row(rows)
 
 
 def _record(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

@@ -15,9 +15,12 @@ def test_current_season_is_weekly():
     assert tier_for("/games", params, current_season=2025) is Tier.WEEKLY
 
 
-def test_reference_endpoints_are_reference_tier_regardless_of_year():
-    assert tier_for("/teams", {"year": 2019}, current_season=2025) is Tier.REFERENCE
+def test_unscoped_reference_endpoints_are_reference_tier():
+    # Without a year these describe the present, so they get a 30-day TTL
+    # rather than caching forever.
+    assert tier_for("/teams", {}, current_season=2025) is Tier.REFERENCE
     assert tier_for("/venues", {}, current_season=2025) is Tier.REFERENCE
+    assert tier_for("/conferences", {}, current_season=2025) is Tier.REFERENCE
 
 
 def test_live_endpoints_bypass():
@@ -116,3 +119,23 @@ def test_cache_persists_across_instances(tmp_path):
     first.put("/games", {"year": 2019}, ["x"], tier=Tier.IMMUTABLE, now=NOW)
     first.close()
     assert Cache(path).get("/games", {"year": 2019}, now=NOW) == ["x"]
+
+
+def test_completed_season_beats_the_live_endpoint_list():
+    # Closing lines for a finished season never change again. Treating /lines
+    # as live regardless of year re-fetches immutable data every single run.
+    assert tier_for("/lines", {"year": 2024}, current_season=2025) is Tier.IMMUTABLE
+
+
+def test_current_season_live_endpoint_is_still_live():
+    assert tier_for("/lines", {"year": 2025}, current_season=2025) is Tier.LIVE
+
+
+def test_yearless_live_endpoint_is_still_live():
+    assert tier_for("/scoreboard", {}, current_season=2025) is Tier.LIVE
+    assert tier_for("/live/plays", {"gameId": 1}, current_season=2025) is Tier.LIVE
+
+
+def test_completed_season_beats_the_reference_list_too():
+    # A year-scoped /teams query for a finished season is equally immutable.
+    assert tier_for("/teams", {"year": 2019}, current_season=2025) is Tier.IMMUTABLE

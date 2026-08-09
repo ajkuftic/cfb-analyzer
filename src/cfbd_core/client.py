@@ -42,12 +42,18 @@ class CostEstimate:
     cached: int
     to_fetch: int
     remaining: int
+    gated: tuple[str, ...] = ()
 
     def describe(self) -> str:
-        return (
+        text = (
             f"{self.total} calls, {self.cached} cached, {self.to_fetch} new "
             f"· {self.remaining} remaining"
         )
+        if self.gated:
+            # Surfaced rather than folded into to_fetch: these will never be
+            # spent, so counting them as pending would overstate the cost.
+            text += f" · {len(self.gated)} unavailable on this tier ({', '.join(self.gated)})"
+        return text
 
 
 class Client:
@@ -163,11 +169,32 @@ class Client:
         return payload
 
     def estimate(self, calls: Sequence[tuple[str, dict[str, Any]]]) -> CostEstimate:
-        """Predict the cost of a set of calls without making any of them."""
-        cached = sum(1 for endpoint, params in calls if self.is_cached(endpoint, params))
+        """Predict the cost of a set of calls without making any of them.
+
+        Applies the same validation and feature gating `get()` would, so the
+        preview cannot promise a call that would in fact raise. A bad
+        parameter fails here, before anything is spent, rather than being
+        counted as pending work.
+        """
+        quota = self._current_quota()
+        cached = 0
+        gated: list[str] = []
+        for endpoint, params in calls:
+            params = dict(params or {})
+            if endpoint in FREE_ENDPOINTS:
+                cached += 1  # free and never billed
+                continue
+            catalog.validate_params(endpoint, params)
+            feature = feature_for(endpoint)
+            if feature is not None and feature not in quota.features:
+                gated.append(endpoint)
+                continue
+            if self.is_cached(endpoint, params):
+                cached += 1
         return CostEstimate(
             total=len(calls),
             cached=cached,
-            to_fetch=len(calls) - cached,
-            remaining=self._current_quota().remaining,
+            to_fetch=len(calls) - cached - len(gated),
+            remaining=quota.remaining,
+            gated=tuple(gated),
         )

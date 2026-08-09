@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from cfbd_core.config import resolve_api_key, resolve_cache_path
-from cfbd_core.errors import MissingCredentialError
+from cfbd_core.config import resolve_api_key, resolve_cache_path, resolve_max_calls
+from cfbd_core.errors import CFBDError, MissingCredentialError
 
 
 def test_reads_key_from_environment():
@@ -142,3 +142,35 @@ def test_blank_cache_dir_falls_back_to_the_default():
     assert resolve_cache_path(env={"CFBD_CACHE_DIR": "  "}, dotenv_path=None) == (
         resolve_cache_path(env={}, dotenv_path=None)
     )
+
+
+# -- per-operation call budget ----------------------------------------------
+
+
+def test_default_max_calls():
+    assert resolve_max_calls(env={}, dotenv_path=None) == 25
+
+
+def test_max_calls_from_environment():
+    assert resolve_max_calls(env={"CFBD_MAX_CALLS": "5"}, dotenv_path=None) == 5
+
+
+def test_max_calls_from_dotenv(tmp_path):
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("CFBD_MAX_CALLS=7\n")
+    assert resolve_max_calls(env={}, dotenv_path=dotenv) == 7
+
+
+def test_blank_max_calls_falls_back_to_default():
+    assert resolve_max_calls(env={"CFBD_MAX_CALLS": "  "}, dotenv_path=None) == 25
+
+
+def test_non_integer_max_calls_raises():
+    with pytest.raises(CFBDError):
+        resolve_max_calls(env={"CFBD_MAX_CALLS": "lots"}, dotenv_path=None)
+
+
+def test_zero_or_negative_max_calls_raises():
+    # Silently coercing to 1 would hide a typo that disables the guard.
+    with pytest.raises(CFBDError):
+        resolve_max_calls(env={"CFBD_MAX_CALLS": "0"}, dotenv_path=None)

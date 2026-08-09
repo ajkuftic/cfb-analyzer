@@ -52,13 +52,18 @@ class Tier(StrEnum):
 
 def tier_for(endpoint: str, params: dict[str, Any], *, current_season: int) -> Tier:
     """Classify a request by how fast its data goes stale."""
+    year = params.get("year")
+    completed_season = isinstance(year, int) and year < current_season
+
+    # A completed season is immutable even for an otherwise-live endpoint:
+    # closing lines for games played two years ago will never change again.
+    # Checking the endpoint first would re-fetch them on every single run.
+    if completed_season:
+        return Tier.IMMUTABLE
     if endpoint in LIVE_ENDPOINTS:
         return Tier.LIVE
     if endpoint in REFERENCE_ENDPOINTS:
         return Tier.REFERENCE
-    year = params.get("year")
-    if isinstance(year, int) and year < current_season:
-        return Tier.IMMUTABLE
     return Tier.WEEKLY
 
 

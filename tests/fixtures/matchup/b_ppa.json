@@ -1,0 +1,33 @@
+[
+  {
+    "season": 2024,
+    "conference": "Big Ten",
+    "team": "Ohio State",
+    "offense": {
+      "overall": 0.38,
+      "passing": 0.54,
+      "rushing": 0.25,
+      "firstDown": 0.19,
+      "secondDown": 0.43,
+      "thirdDown": 0.58,
+      "cumulative": {
+        "total": 371.9,
+        "passing": 251.35,
+        "rushing": 130.2
+      }
+    },
+    "defense": {
+      "overall": -0.01,
+      "passing": 0.04,
+      "rushing": -0.03,
+      "firstDown": -0.14,
+      "secondDown": -0.09,
+      "thirdDown": 0.43,
+      "cumulative": {
+        "total": -10,
+        "passing": 168.2,
+        "rushing": -13.6
+      }
+    }
+  }
+]
