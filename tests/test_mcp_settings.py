@@ -39,6 +39,15 @@ def test_error_message_never_contains_the_token():
     assert secret not in str(exc.value)
 
 
+def test_repr_never_contains_the_token():
+    # A logged exception, a debugger dump, or a future `logger.info(f"{settings}")`
+    # must not print the raw token even though nothing does today.
+    secret = "leak-me-if-you-can-1234567890abc"
+    settings = Settings.from_env({TOKEN_VAR: secret})
+    assert secret not in repr(settings)
+    assert secret not in str(settings)
+
+
 def test_defaults():
     s = Settings.from_env({TOKEN_VAR: GOOD})
     assert s.host == "0.0.0.0"
