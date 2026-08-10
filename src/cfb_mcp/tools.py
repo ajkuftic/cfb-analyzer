@@ -1,0 +1,105 @@
+"""The eight tool handlers.
+
+Every tool routes through the existing Client, so caching, quota accounting,
+feature gating and parameter validation apply identically whether a call
+arrives over MCP or through the CLI. This module owns no domain logic.
+
+Handlers take a client_factory rather than a Client so tests can inject a
+mock transport, mirroring how cfb_cli does it.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from cfbd_core import catalog
+from cfbd_core.client import Client
+from cfbd_core.resolve import TeamResolver, current_season
+
+ClientFactory = Callable[[], Client]
+
+
+def register_data_tools(server: Any, client_factory: ClientFactory) -> None:
+    """Register the five data and discovery tools."""
+
+    @server.tool(
+        name="query",
+        description=(
+            "Fetch any CFBD endpoint. Parameters are validated against the API's own "
+            "catalog and feature-gated before a call is spent, so a typo fails here "
+            "rather than returning a silently empty result."
+        ),
+    )
+    async def query(endpoint: str, params: dict[str, Any] | None = None) -> Any:
+        # A list return value gets split by the SDK into one content block per
+        # element rather than one JSON blob for the whole array; pre-serializing
+        # to a string keeps a list-shaped endpoint result intact as a single block.
+        return json.dumps(client_factory().get(endpoint, params or {}))
+
+    @server.tool(
+        name="estimate",
+        description=(
+            "Preview what a set of calls would cost without spending anything. "
+            "Returns total, cached, to_fetch, remaining, and any calls unavailable "
+            "on this tier."
+        ),
+    )
+    async def estimate(calls: list[dict[str, Any]]) -> dict[str, Any]:
+        client = client_factory()
+        pairs = [(c["endpoint"], c.get("params") or {}) for c in calls]
+        e = client.estimate(pairs)
+        return {"total": e.total, "cached": e.cached, "to_fetch": e.to_fetch,
+                "remaining": e.remaining, "gated": list(e.gated)}
+
+    @server.tool(
+        name="usage",
+        description="Current tier, monthly limit, calls used and remaining, reset date, "
+                    "and which paid features this key has.",
+    )
+    async def usage() -> dict[str, Any]:
+        q = client_factory().info()
+        return {"tier": q.tier_name, "limit": q.monthly_limit, "used": q.used,
+                "remaining": q.remaining, "reset_at": q.reset_at.isoformat(),
+                "shared_with_basketball": q.shared_pool, "features": sorted(q.features)}
+
+    @server.tool(
+        name="list_endpoints",
+        description="The CFBD endpoint catalog: every path with its parameters and which "
+                    "are required. Optionally filtered to one tag.",
+        # Force unstructured output: with structured output on, the SDK validates
+        # the pre-serialized JSON string below against a `list[...]` output schema
+        # derived from the return annotation and rejects it. Unstructured mode
+        # skips that validation and emits our string as a single text block
+        # instead of splitting a raw list into one block per element.
+        structured_output=False,
+    )
+    async def list_endpoints(tag: str | None = None) -> list[dict[str, Any]]:
+        # Same list-splitting concern as `query` above: serialize to one block.
+        return json.dumps([
+            {"path": e.path, "tag": e.tag, "params": e.params}
+            for e in catalog.endpoints().values()
+            if tag is None or e.tag == tag
+        ])
+
+    @server.tool(
+        name="resolve_team",
+        description=(
+            "Canonicalize a team name. CFBD matches names literally and returns an "
+            "empty array for an unknown one rather than an error, so resolve before "
+            "querying. Raises with close matches when the name is unknown."
+        ),
+    )
+    async def resolve_team(name: str) -> dict[str, Any]:
+        record = TeamResolver.from_client(client_factory()).record(name)
+        return {"school": record["school"], "conference": record.get("conference"),
+                "mascot": record.get("mascot"), "abbreviation": record.get("abbreviation")}
+
+
+def resolve_params(client: Client, team: str, year: int | None) -> tuple[str, int]:
+    """Canonicalize a team and default the season, as `cfbd report` does."""
+    canonical = TeamResolver.from_client(client).canonical(team)
+    resolved = year if year is not None else current_season(client, now=datetime.now(UTC))
+    return canonical, resolved
