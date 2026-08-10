@@ -15,6 +15,10 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from cfb_reports.recipes.base import run
+from cfb_reports.recipes.matchup import Matchup
+from cfb_reports.recipes.recruiting_class import RecruitingClass
+from cfb_reports.recipes.team_season import TeamSeason
 from cfbd_core import catalog
 from cfbd_core.client import Client
 from cfbd_core.resolve import TeamResolver, current_season
@@ -103,3 +107,63 @@ def resolve_params(client: Client, team: str, year: int | None) -> tuple[str, in
     canonical = TeamResolver.from_client(client).canonical(team)
     resolved = year if year is not None else current_season(client, now=datetime.now(UTC))
     return canonical, resolved
+
+
+def register_recipe_tools(server: Any, client_factory: ClientFactory) -> None:
+    """Register the three report recipes.
+
+    Each resolves the team and defaults the season before declaring calls, so an
+    unrecognized name fails loudly instead of producing an empty-looking report.
+    The per-run budget applies here because this is where one invocation fans
+    out across many endpoints.
+    """
+
+    def _bundle(bundle) -> dict[str, Any]:
+        return {"sections": bundle.sections, "charts": bundle.charts, "notes": bundle.notes}
+
+    @server.tool(
+        name="team_season",
+        description=(
+            "Season review for one team: record, advanced stats, PPA, ratings, and the "
+            "full roster with geocoded hometowns. Costs 8 calls uncached. Surface every "
+            "entry in `notes` — they are data-quality disclosures."
+        ),
+    )
+    async def team_season(team: str, year: int | None = None,
+                          max_calls: int | None = None) -> dict[str, Any]:
+        client = client_factory()
+        canonical, season = resolve_params(client, team, year)
+        bundle = run(TeamSeason(), client, {"team": canonical, "year": season},
+                     max_calls=max_calls)
+        return _bundle(bundle)
+
+    @server.tool(
+        name="matchup",
+        description=(
+            "Head-to-head preview: all-time series record plus a side-by-side efficiency "
+            "comparison for the given season. Costs 9 calls uncached."
+        ),
+    )
+    async def matchup(team1: str, team2: str, year: int | None = None,
+                      max_calls: int | None = None) -> dict[str, Any]:
+        client = client_factory()
+        a, season = resolve_params(client, team1, year)
+        b, _ = resolve_params(client, team2, season)
+        bundle = run(Matchup(), client, {"team1": a, "team2": b, "year": season},
+                     max_calls=max_calls)
+        return _bundle(bundle)
+
+    @server.tool(
+        name="recruiting_class",
+        description=(
+            "Recruiting class rank and star distribution, returning production, national "
+            "talent rank, and NFL draft outcomes. Costs 5 calls uncached."
+        ),
+    )
+    async def recruiting_class(team: str, year: int | None = None,
+                               max_calls: int | None = None) -> dict[str, Any]:
+        client = client_factory()
+        canonical, season = resolve_params(client, team, year)
+        bundle = run(RecruitingClass(), client, {"team": canonical, "year": season},
+                     max_calls=max_calls)
+        return _bundle(bundle)
