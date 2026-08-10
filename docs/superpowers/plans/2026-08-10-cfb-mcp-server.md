@@ -22,7 +22,9 @@ The MCP Python SDK reorganized at 2.0. These were confirmed by running against t
 | Tool registration | `@server.tool(name=..., description=...)` decorator. **Both async and sync handlers work.** Type hints generate the JSON schema; parameters without defaults become `required`. |
 | **Schema attribute is snake_case** | `Tool.input_schema`, **not** `inputSchema`. Using the wire-protocol spelling raises `AttributeError`. |
 | Calling a tool | `await server.call_tool(name, args)` returns `CallToolResult` with `.content` (list of `TextContent`), `.structured_content`, `.is_error` |
-| Bad arguments | raise `mcp.server.mcpserver.exceptions.ToolError` |
+| Bad arguments (schema validation) | raise `mcp.server.mcpserver.exceptions.ToolError` |
+| **A handler's own raised exception, called via `server.call_tool()`** | **Propagates as `ToolError`, wrapping the original.** `.is_error` is never set by this path — `server.call_tool()` is a direct pass-through with no conversion. Unit tests that call a handler this way must use `pytest.raises(ToolError)`, not `result.is_error`. |
+| **The same exception over a real request (HTTP, or any real MCP client)** | **Does become `CallToolResult(is_error=True, content=[TextContent(text=str(e))])`.** The conversion lives in `MCPServer._handle_call_tool`, the request handler wired to the transport — a layer above `server.call_tool()`. This is what a real client sees, and what `streamable_http_app()` + `TestClient`/live HTTP requests exercise correctly. |
 | HTTP app | `server.streamable_http_app(streamable_http_path="/mcp", host=...)` returns a **Starlette** app whose only route is `/mcp` |
 | Extra routes | `@server.custom_route(path, methods)` decorator |
 | DNS-rebinding guard | `TransportSecuritySettings(enable_dns_rebinding_protection=..., allowed_hosts=[...], allowed_origins=[...])` from `mcp.server.transport_security` |
@@ -436,6 +438,7 @@ from pathlib import Path
 import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from cfb_mcp.tools import register_data_tools
 from cfbd_core.cache import Cache
@@ -483,16 +486,19 @@ async def test_query_returns_endpoint_data(tmp_path):
 
 @pytest.mark.anyio
 async def test_query_rejects_a_bad_parameter_before_spending(tmp_path):
+    # server.call_tool() is a direct pass-through with no is_error conversion —
+    # that conversion lives in the request handler above it, exercised by the
+    # HTTP-level tests in Task 6/10. Here the handler's raised exception
+    # propagates as ToolError, wrapping the original message.
     server = build(tmp_path, **{"/games": [{"id": 7}]})
-    result = await server.call_tool("query", {"endpoint": "/games", "params": {"yr": 2019}})
-    assert result.is_error
-    assert "does not accept" in result.content[0].text
+    with pytest.raises(ToolError, match="does not accept"):
+        await server.call_tool("query", {"endpoint": "/games", "params": {"yr": 2019}})
 
 
 @pytest.mark.anyio
 async def test_query_rejects_an_unknown_endpoint(tmp_path):
-    result = await build(tmp_path).call_tool("query", {"endpoint": "/nope"})
-    assert result.is_error
+    with pytest.raises(ToolError):
+        await build(tmp_path).call_tool("query", {"endpoint": "/nope"})
 
 
 @pytest.mark.anyio
@@ -563,10 +569,9 @@ async def test_resolve_team_canonicalizes_an_alias(tmp_path):
 
 @pytest.mark.anyio
 async def test_resolve_team_returns_suggestions_on_a_miss(tmp_path):
-    result = await build(tmp_path, **{"/teams": TEAMS}).call_tool(
-        "resolve_team", {"name": "Michgan"})
-    assert result.is_error
-    assert "Michgan" in result.content[0].text
+    with pytest.raises(ToolError, match="Michgan"):
+        await build(tmp_path, **{"/teams": TEAMS}).call_tool(
+            "resolve_team", {"name": "Michgan"})
 ```
 
 - [ ] **Step 2: Add the anyio fixture to `tests/conftest.py`**
@@ -726,6 +731,7 @@ from pathlib import Path
 import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from cfb_mcp.tools import register_recipe_tools
 from cfbd_core.cache import Cache
@@ -804,9 +810,10 @@ async def test_team_season_resolves_an_alias_before_fetching(tmp_path):
 
 @pytest.mark.anyio
 async def test_unresolvable_team_is_an_error_not_an_empty_report(tmp_path):
-    result = await build(tmp_path).call_tool("team_season", {"team": "Michgan", "year": 2024})
-    assert result.is_error
-    assert "Michgan" in result.content[0].text
+    # See the Verified SDK facts table: server.call_tool() propagates a
+    # handler's raised exception as ToolError rather than setting is_error.
+    with pytest.raises(ToolError, match="Michgan"):
+        await build(tmp_path).call_tool("team_season", {"team": "Michgan", "year": 2024})
 
 
 @pytest.mark.anyio
@@ -833,10 +840,9 @@ async def test_notes_are_present_and_disclose_the_gated_enrichment(tmp_path):
 @pytest.mark.anyio
 async def test_over_budget_run_is_refused(tmp_path):
     # max_calls of 1 against a recipe that declares eight uncached calls.
-    result = await build(tmp_path).call_tool(
-        "team_season", {"team": "Michigan", "year": 2024, "max_calls": 1})
-    assert result.is_error
-    assert "budget" in result.content[0].text.lower()
+    with pytest.raises(ToolError, match="(?i)budget"):
+        await build(tmp_path).call_tool(
+            "team_season", {"team": "Michigan", "year": 2024, "max_calls": 1})
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
