@@ -9,7 +9,7 @@ notices until the quota is gone.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cfbd_core.errors import CFBDError
 
@@ -25,7 +25,7 @@ class ConfigurationError(CFBDError):
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    token: str
+    token: str = field(repr=False)
     host: str = "0.0.0.0"
     port: int = 8756
     path: str = "/mcp"
