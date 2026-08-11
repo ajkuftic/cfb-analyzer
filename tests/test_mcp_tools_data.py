@@ -21,7 +21,17 @@ TEAMS = [
 
 def build(tmp_path, **payloads):
     def handler(request):
-        body = payloads.get(request.url.path, INFO if request.url.path == "/info" else [])
+        path = request.url.path
+        if path in payloads:
+            body = payloads[path]
+        elif path == "/info":
+            body = INFO
+        elif path == "/info/usage":
+            # Default trailing-usage response for tests that call the `usage`
+            # tool without caring about the breakdown itself.
+            body = {"totals": {}, "topEndpoints": []}
+        else:
+            body = []
         return httpx.Response(200, json=body)
 
     def factory():
@@ -102,6 +112,26 @@ async def test_usage_reports_quota(tmp_path):
     assert out["remaining"] == 999
     assert out["tier"] == "Free"
     assert out["features"] == []
+
+
+@pytest.mark.anyio
+async def test_usage_accepts_a_days_parameter_and_returns_the_trailing_breakdown(tmp_path):
+    usage_payload = {
+        "window": {"start": "2026-01-01T00:00:00Z", "end": "2026-01-08T00:00:00Z"},
+        "totals": {"requests": 12, "cfbRequests": 12, "cbbRequests": 0, "uniqueEndpoints": 3},
+        "topEndpoints": [{"api": "cfb", "endpoint": "/games", "requests": 5}],
+    }
+    server = build(tmp_path, **{"/info/usage": usage_payload})
+    out = payload(await server.call_tool("usage", {"days": 3}))
+    assert out["trailing_days"] == 3
+    assert out["trailing_requests"] == 12
+    assert out["top_endpoints"] == [{"api": "cfb", "endpoint": "/games", "requests": 5}]
+
+
+@pytest.mark.anyio
+async def test_usage_default_days_is_seven(tmp_path):
+    out = payload(await build(tmp_path).call_tool("usage", {}))
+    assert out["trailing_days"] == 7
 
 
 @pytest.mark.anyio

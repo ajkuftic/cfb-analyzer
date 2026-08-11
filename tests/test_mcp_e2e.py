@@ -50,7 +50,7 @@ def running(image):
             time.sleep(1)
     else:
         logs = sh("docker", "logs", name).stdout
-        sh("docker", "rm", "-f", name)
+        sh("docker", "rm", "-f", "-v", name)
         pytest.fail(f"container never became healthy:\n{logs}")
     yield token
     # -v: remove the anonymous /data volume along with the container, so a
