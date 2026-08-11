@@ -48,6 +48,12 @@ endpoint, so any recipe touching a finished season re-runs for free.
 **`cfbd report` printed a human-readable line to stdout**, making the JSON
 output unparseable when redirected. That line now goes to stderr.
 
+**The cfb-report skill is retired.** Its guidance moved into the MCP server's
+`instructions`, which arrives at connect in any client rather than depending on
+a skill installed on one machine. The skill is archived under
+`archive/cfb-report-skill/`; `scripts/uninstall-skill.sh` removes the symlinks a
+previous install created.
+
 ## Deliberate non-issues
 
 Recorded so they are not "fixed" by mistake:
