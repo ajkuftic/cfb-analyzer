@@ -15,8 +15,23 @@ Known gaps and deferred findings. None block use.
   mutating a nested dict in place would corrupt the shared fixture.
 - No test covers a `.env`-sourced `op://` secret reference; the code path is
   identical to the environment-sourced one, which is tested.
+- `docs/superpowers/specs/2026-08-09-cfb-mcp-server-design.md`'s `usage` tool
+  table row (`tier, limit, used, remaining, reset, features`) predates the
+  `days`/trailing-breakdown fields added during the MCP server's final review
+  (see below) and was left as the historical record rather than edited after
+  the fact. This file is the current, accurate description of the tool.
 
 ## Resolved
+
+**The MCP `usage` tool was narrower than its own design spec.** The spec
+documented `usage(days?)`; the shipped tool took no parameters and never
+called the existing, tested `Client.usage(days)`. Caught by the MCP server's
+final whole-branch review — no per-task review could see it, since each was
+checking against the implementation plan, which had already baked in the
+narrower behavior. Fixed additively: `days: int = 7` plus `trailing_days`,
+`trailing_requests`, and `top_endpoints` fields, with every prior field
+unchanged. A re-reviewer proved the new test meaningful by hardcoding `days`
+in a scratch copy and watching the test fail.
 
 **Cache path was relative to the working directory.** `Client` defaulted to
 `Cache("data/cfbd.sqlite")`, so running `cfbd` from anywhere but the repo root
@@ -47,6 +62,12 @@ endpoint, so any recipe touching a finished season re-runs for free.
 
 **`cfbd report` printed a human-readable line to stdout**, making the JSON
 output unparseable when redirected. That line now goes to stderr.
+
+**The cfb-report skill is retired.** Its guidance moved into the MCP server's
+`instructions`, which arrives at connect in any client rather than depending on
+a skill installed on one machine. The skill is archived under
+`archive/cfb-report-skill/`; `scripts/uninstall-skill.sh` removes the symlinks a
+previous install created.
 
 ## Deliberate non-issues
 
