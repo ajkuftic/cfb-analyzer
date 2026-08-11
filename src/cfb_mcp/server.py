@@ -53,10 +53,13 @@ def build_app(settings: Settings, client_factory: Callable[[], Client] | None = 
         host=settings.host,
         transport_security=TransportSecuritySettings(
             # A browser on this machine could otherwise be tricked into
-            # reaching a localhost server via a rebound DNS name.
+            # reaching a localhost server via a rebound DNS name. The port is
+            # wildcarded (not pinned to settings.port) because the Host
+            # header reflects whatever port the client connected through —
+            # e.g. Docker's `-p host:container` remapping — which can differ
+            # from the port the process binds to inside the container.
             enable_dns_rebinding_protection=True,
-            allowed_hosts=["127.0.0.1", "localhost", f"127.0.0.1:{settings.port}",
-                           f"localhost:{settings.port}"],
+            allowed_hosts=["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"],
         ),
     )
     app.add_middleware(BearerAuthMiddleware, token=settings.token)
