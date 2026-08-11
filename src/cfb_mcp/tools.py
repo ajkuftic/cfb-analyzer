@@ -61,13 +61,21 @@ def register_data_tools(server: Any, client_factory: ClientFactory) -> None:
     @server.tool(
         name="usage",
         description="Current tier, monthly limit, calls used and remaining, reset date, "
-                    "and which paid features this key has.",
+                    "which paid features this key has, and (via `days`) a trailing "
+                    "per-endpoint call breakdown. The breakdown includes unbilled "
+                    "introspection calls and is not a spend figure by itself — "
+                    "`used`/`remaining` above are authoritative for spend.",
     )
-    async def usage() -> dict[str, Any]:
-        q = client_factory().info()
+    async def usage(days: int = 7) -> dict[str, Any]:
+        client = client_factory()
+        q = client.info()
+        trailing = client.usage(days)
         return {"tier": q.tier_name, "limit": q.monthly_limit, "used": q.used,
                 "remaining": q.remaining, "reset_at": q.reset_at.isoformat(),
-                "shared_with_basketball": q.shared_pool, "features": sorted(q.features)}
+                "shared_with_basketball": q.shared_pool, "features": sorted(q.features),
+                "trailing_days": days,
+                "trailing_requests": trailing.get("totals", {}).get("requests"),
+                "top_endpoints": trailing.get("topEndpoints", [])}
 
     @server.tool(
         name="list_endpoints",
