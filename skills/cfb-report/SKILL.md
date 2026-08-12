@@ -8,7 +8,21 @@ description: Use when the user asks for college football analysis — team seaso
 Generate college football reports from CollegeFootballData, published as HTML artifacts.
 
 `cfbd` is on PATH and works from any working directory, as does its cache. If
-the command is not found, run `scripts/install-skill.sh` in the repo.
+the command is not found, this skill's own directory (the one holding this
+file) carries a self-contained copy of the CLI source under `vendor/` — no
+cfb-analyzer checkout needed. Install it:
+
+```bash
+bash bootstrap.sh
+```
+
+Run that from this skill's directory (or with an absolute path to it
+elsewhere). It only needs `python3`. It creates `vendor/.env` with a blank
+`CFBD_API_KEY` — fill it in before running anything that hits the network; a
+free key is at https://collegefootballdata.com/key. If `bootstrap.sh` isn't
+present either, this skill was installed without its vendored payload and
+there is no way to fetch live CollegeFootballData from here — say so rather
+than fabricating numbers.
 
 ## Before anything else
 

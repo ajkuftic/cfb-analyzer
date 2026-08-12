@@ -19,6 +19,18 @@ the `cfbd` CLI into `~/.local/bin/`, both pointing back into this checkout so
 edits take effect immediately. If `~/.local/bin` isn't on your `PATH`, the
 script tells you what to add to your shell profile.
 
+`skills/cfb-report/vendor/` carries its own copy of the CLI source — the repo
+is private, so a Claude session running elsewhere can't `git clone` its way
+to a working skill. If the skill ever runs somewhere this repo isn't checked
+out, `skills/cfb-report/bootstrap.sh` builds a private venv from that
+vendored copy and installs `cfbd`, no clone required. After changing
+`src/cfb_cli`, `src/cfb_reports`, or `src/cfbd_core`, refresh the vendored
+copy and commit it alongside the change:
+
+```bash
+scripts/sync-skill-vendor.sh
+```
+
 ## Using it
 
 Ask Claude Code for a college football report — team season reviews, matchup

@@ -20,6 +20,10 @@ Known gaps and deferred findings. None block use.
   no longer exists in the tree (see Dropped, below). Kept as the historical
   record of what was built and why it didn't ship, not as current
   documentation.
+- `skills/cfb-report/vendor/` is a copy of `src/{cfb_cli,cfb_reports,cfbd_core}`,
+  kept in sync by hand via `scripts/sync-skill-vendor.sh`. Nothing enforces
+  that it's run — a source change committed without a vendor refresh leaves
+  the bundled skill silently stale until someone notices.
 
 ## Resolved
 
@@ -62,6 +66,13 @@ endpoint, so any recipe touching a finished season re-runs for free.
 
 **`cfbd report` printed a human-readable line to stdout**, making the JSON
 output unparseable when redirected. That line now goes to stderr.
+
+**The skill couldn't install itself outside this checkout.** A Claude session
+running in a different environment hit `cfbd` missing with no way to fix it —
+`SKILL.md` pointed at `scripts/install-skill.sh`, which assumes the (private)
+repo is already cloned and its venv already built. `skills/cfb-report/vendor/`
+now carries its own copy of the CLI source, and `bootstrap.sh` installs from
+it directly, so the skill is self-contained wherever it ends up.
 
 ## Deliberate non-issues
 
