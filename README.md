@@ -31,6 +31,34 @@ copy and commit it alongside the change:
 scripts/sync-skill-vendor.sh
 ```
 
+## Giving it to someone else
+
+The repo is private, so they can't `git clone` it. Build a single
+self-extracting installer instead:
+
+```bash
+scripts/package-skill.sh
+```
+
+This writes `dist/cfb-report-skill-install.sh` — a standalone script (source
++ vendored CLI in one file, nothing else needed). Send them that one file.
+They run:
+
+```bash
+bash cfb-report-skill-install.sh
+```
+
+which installs the skill to `~/.claude/skills/cfb-report`, builds its own
+venv, and puts `cfbd` on their PATH. They still need their own free CFBD key
+in the `vendor/.env` it creates — this only installs the tool, it can't hand
+out API access.
+
+This only works where Claude Code can run a local skill with shell access
+(a real terminal on their machine). It does not work through claude.ai chat
+(web/desktop/mobile) — that sandbox doesn't give a skill arbitrary outbound
+network access or a persistent filesystem, so `cfbd` can't install itself or
+reach the CFBD API there regardless of how it's packaged.
+
 ## Using it
 
 Ask Claude Code for a college football report — team season reviews, matchup
