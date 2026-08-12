@@ -15,11 +15,11 @@ Known gaps and deferred findings. None block use.
   mutating a nested dict in place would corrupt the shared fixture.
 - No test covers a `.env`-sourced `op://` secret reference; the code path is
   identical to the environment-sourced one, which is tested.
-- `docs/superpowers/specs/2026-08-09-cfb-mcp-server-design.md`'s `usage` tool
-  table row (`tier, limit, used, remaining, reset, features`) predates the
-  `days`/trailing-breakdown fields added during the MCP server's final review
-  (see below) and was left as the historical record rather than edited after
-  the fact. This file is the current, accurate description of the tool.
+- `docs/superpowers/specs/2026-08-09-cfb-mcp-server-design.md` and
+  `docs/superpowers/plans/2026-08-10-cfb-mcp-server.md` describe a server that
+  no longer exists in the tree (see Dropped, below). Kept as the historical
+  record of what was built and why it didn't ship, not as current
+  documentation.
 
 ## Resolved
 
@@ -63,12 +63,6 @@ endpoint, so any recipe touching a finished season re-runs for free.
 **`cfbd report` printed a human-readable line to stdout**, making the JSON
 output unparseable when redirected. That line now goes to stderr.
 
-**The cfb-report skill is retired.** Its guidance moved into the MCP server's
-`instructions`, which arrives at connect in any client rather than depending on
-a skill installed on one machine. The skill is archived under
-`archive/cfb-report-skill/`; `scripts/uninstall-skill.sh` removes the symlinks a
-previous install created.
-
 ## Deliberate non-issues
 
 Recorded so they are not "fixed" by mistake:
@@ -95,9 +89,19 @@ its fixtures are recoverable from git history if it is ever wanted back; the
 chart and cache-tier fixes it motivated were kept, since both are correct
 independently of it.
 
+**The MCP server** was designed, built through a full TDD/subagent-review
+cycle, and merged (PR #3) as a Streamable HTTP server exposing `cfb_mcp` tools
+over Docker. Connecting it to Claude Desktop surfaced real client
+incompatibilities rather than code defects: Desktop's native remote-MCP config
+has no bearer-header support (only OAuth), forcing a fragile `mcp-remote`
+stdio bridge, and its remote-connector flow separately requires a trusted
+HTTPS certificate regardless of network topology. Each attempted fix added a
+new layer of infrastructure rather than converging on something simple, so the
+server was reverted in favor of the `cfb-report` Claude Code skill it had
+replaced — no transport, no auth, no TLS, and it was already working. The
+code is recoverable from git history if it is ever wanted back.
+
 ## Next cycle
 
-The three recipes are built. What remains is the MCP server: a thin adapter
-over the same `cfbd_core`, exposing a handful of tools (roughly
-`list_endpoints` / `query` / `usage` plus the recipes) rather than one per
-endpoint — 71 tool definitions would swamp any client's context.
+The three recipes and the `cfb-report` skill are built and working. No
+further work is planned.
