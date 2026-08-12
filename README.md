@@ -1,5 +1,7 @@
 # cfb-analyzer
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A CollegeFootballData client, CLI, and report recipes, exposed to Claude Code
 as the `cfb-report` skill.
 
@@ -19,13 +21,14 @@ the `cfbd` CLI into `~/.local/bin/`, both pointing back into this checkout so
 edits take effect immediately. If `~/.local/bin` isn't on your `PATH`, the
 script tells you what to add to your shell profile.
 
-`skills/cfb-report/vendor/` carries its own copy of the CLI source — the repo
-is private, so a Claude session running elsewhere can't `git clone` its way
-to a working skill. If the skill ever runs somewhere this repo isn't checked
-out, `skills/cfb-report/bootstrap.sh` builds a private venv from that
-vendored copy and installs `cfbd`, no clone required. After changing
-`src/cfb_cli`, `src/cfb_reports`, or `src/cfbd_core`, refresh the vendored
-copy and commit it alongside the change:
+`skills/cfb-report/vendor/` carries its own copy of the CLI source, so the
+skill works even where this repo isn't checked out — many environments a
+skill runs in (see below) can't `git clone` anything at all, regardless of
+visibility. If the skill ever runs somewhere this repo isn't checked out,
+`skills/cfb-report/bootstrap.sh` builds a private venv from that vendored
+copy and installs `cfbd`, no clone required. After changing `src/cfb_cli`,
+`src/cfb_reports`, or `src/cfbd_core`, refresh the vendored copy and commit
+it alongside the change:
 
 ```bash
 scripts/sync-skill-vendor.sh
@@ -33,8 +36,8 @@ scripts/sync-skill-vendor.sh
 
 ## Giving it to someone else
 
-The repo is private, so they can't `git clone` it. Build a single
-self-extracting installer instead:
+For a one-file handoff — no `git clone`, no repo setup — build a single
+self-extracting installer:
 
 ```bash
 scripts/package-skill.sh
@@ -81,3 +84,7 @@ The CLI also works standalone:
 .venv/bin/pytest -m live      # opt-in; spends a small amount of quota
 .venv/bin/ruff check src tests scripts
 ```
+
+## License
+
+[MIT](LICENSE)
